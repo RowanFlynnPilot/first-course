@@ -1,4 +1,4 @@
-import { awayFor, cookNotice, expect, FRESH, noticeLines, SALAD_DONE, test } from './kitchen'
+import { awayFor, cookNotice, expect, FRESH, noticeDish, SALAD_DONE, test } from './kitchen'
 
 // Weak signal and a second device: answers that arrive late or never, and a
 // catch-up that brings in what another device did.
@@ -88,7 +88,7 @@ test.describe('weak signal and other devices', () => {
     const release = kitchen.backend.holdNext('cook_logs', 'GET')
     await awayFor(page, 11)
     await page.getByRole('button', { name: 'Save this cook' }).click()
-    await expect(noticeLines(page).first()).toHaveText(/^Chopped salad with lemon vinaigrette: Decent\./)
+    await expect(noticeDish(page)).toHaveText('Chopped salad with lemon vinaigrette: Decent')
 
     const readAgain = page.waitForRequest(isRead('cook_logs'))
     release()
@@ -110,7 +110,7 @@ test.describe('weak signal and other devices', () => {
     await awayFor(page, 11)
     await expect(page.getByText('One more good cook masters it.')).toBeVisible()
     await page.getByRole('button', { name: 'Save this cook' }).click()
-    await expect(noticeLines(page).first()).toHaveText(/^Chopped salad with lemon vinaigrette: Decent\./)
+    await expect(noticeDish(page)).toHaveText('Chopped salad with lemon vinaigrette: Decent')
     // A Nailed it and one Decent: two good cooks, not mastered.
     await expect(cookNotice(page)).not.toContainText('is mastered')
     await expect(page.locator('a.row').filter({ hasText: 'Chopped salad' })).toContainText('2 of 3 good cooks')
@@ -125,7 +125,7 @@ test.describe('weak signal and other devices', () => {
     await expect(page.getByRole('alert')).toContainText('Could not save this cook')
     await page.getByRole('radio', { name: /^Nailed it/ }).check()
     await page.getByRole('button', { name: 'Save this cook' }).click()
-    await expect(noticeLines(page).first()).toHaveText(/: Nailed it\./)
+    await expect(noticeDish(page)).toHaveText(/: Nailed it$/)
     expect(kitchen.backend.table('cook_logs')).toMatchObject([{ rating: 3 }])
   })
 

@@ -237,7 +237,7 @@ export function ShopScreen() {
               now last for many cooks.
             </span>
           </dt>
-          <dd>{formatCents(list.totalCents)}</dd>
+          <dd className="figure">{formatCents(list.totalCents)}</dd>
         </div>
       </dl>
       {toBuy === 0 && (

@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { RANK_INDEXES } from '../lib/leveling'
 import { BADGES } from '../lib/badges'
-import { BADGE_KEYS, BADGE_SIZE, badgeRows, SYMBOL_SIZE, SYMBOLS } from './badgeSprites'
+import { RECIPES, recipeById } from '../curriculum/recipes'
+import { BADGE_KEYS, BADGE_SIZE, badgeRows, SYMBOL_SIZE, SYMBOLS, usualDish } from './badgeSprites'
 import { EXTRAS, type ExtraId } from '../lib/extras'
 import {
   EXTRA_ART,
   FACIAL_HAIR,
   GLASSES,
   HAIR_STYLES,
+  SILHOUETTE_PALETTE,
   SPRITE_KEYS,
   SPRITE_WIDTH,
   spriteFrames,
@@ -90,6 +92,11 @@ describe('chef sprites', () => {
     for (const extra of EXTRAS) expect(EXTRA_ART[extra.id].length, extra.id).toBeGreaterThan(0)
     for (const look of LOOKS) expect(Object.keys(spritePalette(look)).toSorted()).toEqual([...SPRITE_KEYS].toSorted())
   })
+
+  it('draws a rank ahead on the ladder as a silhouette: every key, in greys only', () => {
+    expect(Object.keys(SILHOUETTE_PALETTE).toSorted()).toEqual([...SPRITE_KEYS].toSorted())
+    expect(new Set(Object.values(SILHOUETTE_PALETTE)).size).toBeLessThanOrEqual(2)
+  })
 })
 
 describe('badge art', () => {
@@ -111,6 +118,16 @@ describe('badge art', () => {
       expect(rows.length, badge.id).toBe(BADGE_SIZE)
       for (const row of rows) expect(row.length, `${badge.id}: ${row}`).toBe(BADGE_SIZE)
     }
+  })
+
+  it('draws every dish of the usual on its plate, each its own', () => {
+    const usual = RECIPES.filter((recipe) => recipe.tier === 5)
+    expect(usual).toHaveLength(7)
+    const dishes = usual.map((recipe) => usualDish(recipe))
+    for (const dish of dishes) expect(dish).toHaveLength(SYMBOL_SIZE)
+    expect(new Set(dishes.map((dish) => dish.join('/'))).size).toBe(usual.length)
+    // A course recipe has no dish of the usual.
+    expect(() => usualDish(recipeById('chopped-salad'))).toThrow()
   })
 
   it('gives every badge its own picture', () => {

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { BadgeArt } from '../components/BadgeArt'
 import { PromotionBeat, UsualBeat } from '../components/Beats'
-import { RecipeLinks } from '../components/LockedNotice'
 import { focusAfter, focusNext, useFocusTarget } from '../components/useFocusTarget'
 import { useKeepMenuScroll } from '../components/menuScroll'
 import { useNow } from '../components/useNow'
@@ -10,7 +9,8 @@ import { usePageTitle } from '../components/usePageTitle'
 import { useWrite } from '../components/useWrite'
 import { ErrorNotice, Saving } from '../components/WriteStatus'
 import { ChefSprite } from '../components/ChefSprite'
-import { Plate } from '../components/Plate'
+import { RecipePlate } from '../components/Plate'
+import { Shelf, SkillMeter } from '../components/Shelf'
 import { XpBar } from '../components/XpBar'
 import { EQUIPMENT } from '../curriculum/equipment'
 import { RECIPES, recipeById } from '../curriculum/recipes'
@@ -41,9 +41,11 @@ import {
   goodCooks,
   lastCooked,
   learnedTechniques,
+  courseProgress,
   missingTechniques,
   nextRecipe,
   recipeState,
+  ratingLabel,
   rowNote,
   type CookLog,
 } from '../lib/progress'
@@ -85,7 +87,6 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
   // Each course counts only the kit it adds, as the kit screen files it, so the numbers agree.
   const newKit = kitByCourse()
   const usual = RECIPES.filter((recipe) => recipe.tier === 5)
-  const learned = learnedTechniques(logs)
   const xp = totalXp(logs)
   const level = levelForXp(xp)
   const rank = rankIndexForLevel(level)
@@ -129,7 +130,7 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
           return (
             <li key={recipe.id}>
               <Link className="usual-item" to={`/recipe/${recipe.id}`}>
-                <Plate state={state} goodCooks={goodCooks(recipe, logs)} size={56} />
+                <RecipePlate recipe={recipe} logs={logs} size={56} />
                 <span className="usual-title">{recipe.title}</span>
                 <span className="row-note">
                   {state === 'locked'
@@ -175,46 +176,26 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         {/* Not a live region: focus moves to it once the moments are over, which reads it, and a status read
             it again, whole, on every change inside it ("Wearing it."). */}
         {notice !== null && (
-          <div className="notice" role="region" aria-label="This cook" ref={noticeRef} tabIndex={-1}>
-            <div className="notice-cooked">
-              <Plate
-                state={recipeState(recipeById(notice.cookedId), logs)}
-                goodCooks={goodCooks(recipeById(notice.cookedId), logs)}
-                size={44}
-                celebrate={settled}
-              />
-              <ul className="notice-lines">
-                {notice.lines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-                {notice.readyNow.length > 0 && (
-                  <li>
-                    Now ready to cook: <RecipeLinks recipes={notice.readyNow} between="; " />.
-                  </li>
-                )}
-                {notice.newExtras.map((id) => (
-                  <NewExtra key={id} id={id} userId={userId} chef={chef} logs={logs} onChefSaved={onChefSaved} />
-                ))}
-                <CookedWithKit recipe={recipeById(notice.cookedId)} shop={shop} onShopChange={onShopChange} />
-              </ul>
-            </div>
-            {notice.badges.length > 0 && (
-              <ul className="notice-badges">
-                {notice.badges.map((id) => (
-                  <li key={id} className={settled ? 'badge-pop' : undefined}>
-                    <BadgeArt id={id} earned scale={3} />
-                    <span className="row-note">{badgeById(id).name}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <CookedNotice
+            notice={notice}
+            settled={settled}
+            noticeRef={noticeRef}
+            userId={userId}
+            chef={chef}
+            logs={logs}
+            shop={shop}
+            onChefSaved={onChefSaved}
+            onShopChange={onShopChange}
+          />
         )}
 
         <Resume userId={userId} logs={logs} now={now} />
 
         {logs.length === 0 && <FirstSteps shop={shop} />}
         <WelcomeBack logs={logs} shop={shop} today={today} />
+
+        {/* Before the first cook, the suggestion comes first: a beginner meets what they can cook before 31 locked plates. */}
+        {logs.length > 0 && <Shelf logs={logs} />}
 
         {/* Keyed by the dish, so a button busy for one suggestion is not busy for the next. */}
         <UpNext
@@ -228,6 +209,7 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         />
         <Tonight except={next} logs={logs} shop={shop} now={now} today={today} />
         <Leftovers userId={userId} logs={logs} today={today} />
+        {logs.length === 0 && <Shelf logs={logs} />}
 
         <nav className="quick-links" aria-label="Shopping, kit, and spices">
           <Link to="/shop">{shop.plan.length === 0 ? 'This week' : `This week (${shop.plan.length})`}</Link>
@@ -239,9 +221,7 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         {usualFirst && usualSection}
 
         {COURSES.map((tier) => {
-          const recipes = RECIPES.filter((recipe) => recipe.tier === tier)
-          const skills = recipes.flatMap((recipe) => recipe.teaches)
-          const have = skills.filter((technique) => learned.has(technique)).length
+          const { recipes, skills, learned } = courseProgress(tier, logs)
           const toGet = (newKit.find((course) => course.tier === tier)?.items ?? []).filter((id) => !hasKit(id, shop.kit)).length
           // A course with every recipe mastered folds away, so what is still open is not 3,000 pixels down.
           const done = recipes.every((recipe) => recipeState(recipe, logs) === 'mastered')
@@ -257,8 +237,9 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
           return (
             <section className="section" key={tier}>
               <h2 className="section-title">{COURSE_NAMES[tier]}</h2>
+              <SkillMeter tier={tier} logs={logs} />
               <p className="section-note">
-                {have} of {skills.length} skills learned
+                {learned.length} of {skills.length} skills learned
                 {/* Until anything is checked off, a count would say a kitchen with pans needs 25 things. */}
                 {shop.kit.size === 0
                   ? tier === 1 && (
@@ -334,6 +315,122 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
   )
 }
 
+/**
+ * What the cook just logged earned, plated: the dish on its plate with the
+ * rating beside it, then what the cooking did (lib/notice.ts), then the
+ * figures, the recipes it opened, an extra, the badges, and last, quietly,
+ * the kit it used.
+ */
+function CookedNotice({
+  notice,
+  settled,
+  noticeRef,
+  userId,
+  chef,
+  logs,
+  shop,
+  onChefSaved,
+  onShopChange,
+}: {
+  notice: CookNotice
+  /** The full-screen moments are over: the yolk can land and the badges pop. */
+  settled: boolean
+  noticeRef: RefObject<HTMLDivElement | null>
+  userId: string
+  chef: Chef
+  logs: readonly CookLog[]
+  shop: Shop
+  onChefSaved: (chef: Chef) => void
+  onShopChange: ShopChange
+}) {
+  const recipe = recipeById(notice.cookedId)
+  return (
+    // Not a live region: focus moves to it once the moments are over, which reads it, and a status read
+    // it again, whole, on every change inside it ("Wearing it.").
+    <div className="notice" role="region" aria-label="This cook" ref={noticeRef} tabIndex={-1}>
+      <div className="notice-plated">
+        <div className="notice-cooked">
+          <RecipePlate recipe={recipe} logs={logs} size={72} celebrate={settled} />
+          <p className="notice-dish">
+            <span className="notice-dish-name">{recipe.title}</span>
+            <span className="visually-hidden">: </span>
+            <span className="notice-rating">{ratingLabel(notice.rating)}</span>
+          </p>
+        </div>
+        {notice.cooking.length > 0 && (
+          <ul className="notice-lines">
+            {notice.cooking.map((line) => (
+              <li key={line} className="notice-line">
+                {line}
+              </li>
+            ))}
+          </ul>
+        )}
+        <dl className="notice-figures">
+          <div>
+            <dt>XP</dt>
+            <dd>+{notice.xp.toLocaleString()}</dd>
+          </div>
+          {notice.levelUp !== null && (
+            <div>
+              <dt>Level</dt>
+              <dd>{notice.levelUp}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Kept</dt>
+            <dd>{formatCents(notice.keptCents)}</dd>
+          </div>
+        </dl>
+        {notice.standing.length > 0 && (
+          <ul className="notice-lines">
+            {notice.standing.map((line) => (
+              <li key={line} className="notice-line">
+                {line}
+              </li>
+            ))}
+          </ul>
+        )}
+        {notice.readyNow.length > 0 && (
+          <>
+            <p className="notice-sub" id="notice-ready">
+              Now ready to cook
+            </p>
+            <ul className="rows notice-unlocked" aria-labelledby="notice-ready">
+              {notice.readyNow.map((other) => (
+                <li key={other.id}>
+                  <Link className="unlocked-row" to={`/recipe/${other.id}`}>
+                    <RecipePlate recipe={other} logs={logs} size={36} decorative />
+                    <span className="row-title">{other.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {notice.newExtras.length > 0 && (
+          <ul className="notice-lines">
+            {notice.newExtras.map((id) => (
+              <NewExtra key={id} id={id} userId={userId} chef={chef} logs={logs} onChefSaved={onChefSaved} />
+            ))}
+          </ul>
+        )}
+        {notice.badges.length > 0 && (
+          <ul className="notice-badges">
+            {notice.badges.map((id) => (
+              <li key={id} className={settled ? 'badge-pop' : undefined}>
+                <BadgeArt id={id} earned scale={3} />
+                <span className="row-note">{badgeById(id).name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <CookedWithKit recipe={recipe} shop={shop} onShopChange={onShopChange} />
+      </div>
+    </div>
+  )
+}
+
 function StreakLine({ streak }: { streak: Streak }) {
   if (streak.weeks === 0) return null
   return (
@@ -392,7 +489,7 @@ function NewExtra({
   // Only an extra still worn holds its slot: one chosen and since lost (a deleted cook) leaves it free.
   const slotTaken = wornExtras(chef.extras, logs).some((other) => other !== id && extraById(other).slot === extra.slot)
   return (
-    <li>
+    <li className="notice-line">
       New extra for {chef.name}: {extra.name}.{' '}
       {wearing ? (
         <span ref={wearingRef} tabIndex={-1}>
@@ -440,16 +537,16 @@ function CookedWithKit({ recipe, shop, onShopChange }: { recipe: Recipe; shop: S
   const missing = missingKit([recipe], shop.kit)
   if (added !== null) {
     return (
-      <li>
+      <div className="notice-line notice-kit">
         <span ref={addedRef} tabIndex={-1}>
           Added {plural(added, 'thing', 'things')} to <Link to="/kit">your kit</Link>.
         </span>
-      </li>
+      </div>
     )
   }
   if (missing.length === 0) return null
   return (
-    <li>
+    <div className="notice-line notice-kit">
       {missing.length <= 3
         ? `You cooked with ${listOf(missing.map((id) => inSentence(EQUIPMENT[id].name)))}, not checked off in your kit.`
         : `You cooked with ${missing.length} things not checked off in your kit.`}{' '}
@@ -470,7 +567,7 @@ function CookedWithKit({ recipe, shop, onShopChange }: { recipe: Recipe; shop: S
       </button>
       <Saving busy={busy} />
       <ErrorNotice error={error} />
-    </li>
+    </div>
   )
 }
 
@@ -787,7 +884,7 @@ function UpNext({
           {recipe.title}
         </h2>
       </div>
-      <Plate state={state} goodCooks={goodCooks(recipe, logs)} size={64} />
+      <RecipePlate recipe={recipe} logs={logs} size={64} />
       <div className="tray-rest">
         <p className="tray-body">
           {groceries === 'past' && 'Unless you froze it, the meat is past its days: throw it out and put it back on the list.'}
@@ -884,7 +981,7 @@ function RecipeRow({ recipe, logs }: { recipe: Recipe; logs: readonly CookLog[] 
   return (
     <li>
       <Link className={`row row-${state}`} to={`/recipe/${recipe.id}`}>
-        <Plate state={state} goodCooks={goodCooks(recipe, logs)} size={44} />
+        <RecipePlate recipe={recipe} logs={logs} size={44} />
         <span>
           <span className="row-title">{recipe.title}</span>
           <span className="row-note">{rowNote(recipe, logs)}</span>

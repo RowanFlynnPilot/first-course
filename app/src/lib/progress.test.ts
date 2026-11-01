@@ -3,6 +3,8 @@ import { RECIPES, recipeById } from '../curriculum/recipes'
 import type { Bought, Groceries } from './freshness'
 import {
   cookable,
+  courseProgress,
+  usualCooked,
   lastNote,
   lastTroubles,
   learnedTechniques,
@@ -312,3 +314,20 @@ describe('what the next cook learns from the last', () => {
   })
 })
 
+describe('a course at a glance (the shelf and the skill meter)', () => {
+  it('lists a course’s recipes and the skills it teaches, and which are learned', () => {
+    const first = courseProgress(1, [])
+    expect(first.recipes.every((recipe) => recipe.tier === 1)).toBe(true)
+    expect(first.skills).toEqual(first.recipes.flatMap((recipe) => recipe.teaches))
+    expect(first.learned).toEqual([])
+    const salad = recipeById('chopped-salad')
+    expect(courseProgress(1, [log(salad.id, 2)]).learned).toEqual(salad.teaches)
+    // A Rough cook teaches nothing.
+    expect(courseProgress(1, [log(salad.id, 1)]).learned).toEqual([])
+  })
+
+  it('counts a dish of the usual as cooked at any rating', () => {
+    expect(usualCooked([])).toBe(0)
+    expect(usualCooked([log('pad-thai', 1), log('pad-thai', 2), log('chopped-salad', 3)])).toBe(1)
+  })
+})

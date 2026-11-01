@@ -1,4 +1,16 @@
-import { cookNotice, cookThrough, expect, FRESH, noticeLines, rateAndSave, SALAD_DONE, test } from './kitchen'
+import {
+  cookNotice,
+  cookThrough,
+  expect,
+  FRESH,
+  menuRow,
+  noticeDish,
+  noticeFigures,
+  noticeLines,
+  rateAndSave,
+  SALAD_DONE,
+  test,
+} from './kitchen'
 
 // An evening cook in Wausau. In UTC it is already October 4, which is why the
 // client sends its own date (locked decision 10).
@@ -9,7 +21,7 @@ test.describe('the menu', () => {
     await kitchen.open('./', FRESH)
     await expect(page.getByRole('heading', { name: 'Cook this next: Soft scrambled eggs on toast' })).toBeVisible()
     await expect(page.locator('.row-ready')).toHaveCount(2)
-    await expect(page.getByRole('link', { name: /Grilled cheese/ })).toContainText('Needs heat control')
+    await expect(menuRow(page, /Grilled cheese/)).toContainText('Needs heat control')
     await expect(page.getByText('$0.00')).toBeVisible()
     // Nothing checked off in the kit yet: one pointer, not "25 things to get".
     await expect(page.getByRole('link', { name: 'Check your kit' })).toHaveCount(1)
@@ -18,7 +30,7 @@ test.describe('the menu', () => {
 
   test('opens a recipe with its cost, the ordering price and the pairing', async ({ page, kitchen }) => {
     await kitchen.open('./', FRESH)
-    await page.getByRole('link', { name: /Chopped salad/ }).click()
+    await menuRow(page, /Chopped salad/).click()
     await expect(page.getByRole('heading', { name: 'Chopped salad with lemon vinaigrette' })).toBeVisible()
     await expect(page.getByText('Cooking it')).toBeVisible()
     await expect(page.getByText('Greek salad')).toBeVisible()
@@ -42,12 +54,15 @@ test.describe('cooking and logging', () => {
     await expect(page.getByRole('button', { name: 'Save this cook' })).toHaveAttribute('aria-disabled', 'true')
     await rateAndSave(page, 'Decent', 'More lemon next time.')
 
+    // Plated: the dish and its rating, what the cooking did, the figures, what opened, and last the kit.
+    await expect(noticeDish(page)).toHaveText('Chopped salad with lemon vinaigrette: Decent')
     await expect(noticeLines(page)).toHaveText([
-      'Chopped salad with lemon vinaigrette: Decent. +180 XP. Level 2.',
-      'Kept $16.76 by not ordering.',
       'Learned knife basics and seasoning to taste.',
-      'Now ready to cook: Sheet-pan sausage and vegetables.',
       'You cooked with 8 things not checked off in your kit. Add them to your kit',
+    ])
+    await expect(noticeFigures(page)).toHaveText(['+180', '2', '$16.76'])
+    await expect(cookNotice(page).getByRole('list', { name: 'Now ready to cook' }).getByRole('link')).toHaveText([
+      'Sheet-pan sausage and vegetables',
     ])
     // Focus is on what the cook earned, so a screen reader reads it first.
     await expect(cookNotice(page)).toBeFocused()
@@ -75,7 +90,7 @@ test.describe('cooking and logging', () => {
     await page.getByRole('link', { name: 'Start cooking' }).click()
     await cookThrough(page)
     await rateAndSave(page, 'Decent')
-    await expect(noticeLines(page).first()).toHaveText('Chopped salad with lemon vinaigrette: Decent. +180 XP. Level 2.')
+    await expect(noticeDish(page)).toHaveText('Chopped salad with lemon vinaigrette: Decent')
     await page.goBack()
     await expect(page.getByText('Step 8 of 8')).toBeVisible()
     expect(kitchen.backend.table('cook_logs')).toHaveLength(1)
@@ -94,15 +109,15 @@ test.describe('cooking and logging', () => {
   test('a rough cook counts as cooked but teaches and unlocks nothing', async ({ page, kitchen }) => {
     await kitchen.open('#/cook/soft-scrambled-eggs/log', FRESH)
     await rateAndSave(page, 'Rough')
+    await expect(noticeDish(page)).toHaveText('Soft scrambled eggs on toast: Rough')
     await expect(noticeLines(page)).toHaveText([
-      'Soft scrambled eggs on toast: Rough. +10 XP.',
-      'Kept $17.12 by not ordering.',
       'Cook it again at Decent or better to learn heat control.',
       'You cooked with 7 things not checked off in your kit. Add them to your kit',
     ])
+    await expect(noticeFigures(page)).toHaveText(['+10', '$17.12'])
     // The menu row says what a Decent cook would do.
-    await expect(page.getByRole('link', { name: /Soft scrambled eggs/ })).toContainText('Rough so far. A Decent cook teaches heat control')
-    await expect(page.getByRole('link', { name: /Grilled cheese/ })).toContainText('Needs heat control')
+    await expect(menuRow(page, /Soft scrambled eggs/)).toContainText('Rough so far. A Decent cook teaches heat control')
+    await expect(menuRow(page, /Grilled cheese/)).toContainText('Needs heat control')
   })
 
   test('a cook can be logged from the recipe page, for another day', async ({ page, kitchen }) => {
@@ -135,7 +150,7 @@ test.describe('cooking and logging', () => {
     await expect(page.getByRole('alert')).toHaveText('Could not save this cook: the database is asleep')
     expect(kitchen.backend.table('cook_logs')).toHaveLength(0)
     await page.getByRole('button', { name: 'Save this cook' }).click()
-    await expect(noticeLines(page).first()).toHaveText('Chopped salad with lemon vinaigrette: Nailed it. +190 XP. Level 2.')
+    await expect(noticeDish(page)).toHaveText('Chopped salad with lemon vinaigrette: Nailed it')
     expect(kitchen.backend.table('cook_logs')).toHaveLength(1)
   })
 
@@ -147,7 +162,7 @@ test.describe('cooking and logging', () => {
     // The first try landed; only its answer was lost.
     expect(kitchen.backend.table('cook_logs')).toHaveLength(1)
     await page.getByRole('button', { name: 'Save this cook' }).click()
-    await expect(noticeLines(page).first()).toHaveText('Chopped salad with lemon vinaigrette: Decent. +180 XP. Level 2.')
+    await expect(noticeDish(page)).toHaveText('Chopped salad with lemon vinaigrette: Decent')
     expect(kitchen.backend.table('cook_logs')).toHaveLength(1)
   })
 

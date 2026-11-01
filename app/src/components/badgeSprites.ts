@@ -10,7 +10,8 @@
 // for the price of ordering, and one shade of yolk, as every other sprite
 // color has one. chefSprites.test.ts checks every row.
 
-import type { BadgeId } from '../lib/badges'
+import type { Recipe } from '../curriculum/types'
+import { usualBadge, type BadgeId } from '../lib/badges'
 
 export const BADGE_SIZE = 16
 export const SYMBOL_SIZE = 10
@@ -472,4 +473,9 @@ export function badgeRows(id: BadgeId): string[] {
       })
       .join(''),
   )
+}
+
+/** A dish of the usual's art, drawn on its plate: the symbol of the badge its first good cook earns. */
+export function usualDish(recipe: Recipe): readonly string[] {
+  return SYMBOLS[usualBadge(recipe)]
 }

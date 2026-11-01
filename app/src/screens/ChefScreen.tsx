@@ -98,6 +98,31 @@ export function ChefScreen() {
         Longest: {plural(longestStreak(logs), 'week', 'weeks')}.
       </p>
 
+      {/* The six ranks side by side, feet on one line: the ones behind in costume, the ones ahead in silhouette. */}
+      <section className="section">
+        <h2 className="section-title">The kitchen ladder</h2>
+        <p className="section-note">
+          {nextRank === undefined
+            ? 'Top of the kitchen.'
+            : `Next promotion: ${nextRank.name.toLowerCase()} at level ${nextRank.fromLevel}.`}
+        </p>
+        <ol className="ladder">
+          {RANK_INDEXES.map((index) => (
+            <li
+              key={index}
+              className={index === rank ? 'rung rung-current' : index > rank ? 'rung rung-ahead' : 'rung'}
+            >
+              <span className="rung-stage">
+                <ChefSprite rank={index} look={chef} extras={worn} scale={2} decorative silhouette={index > rank} />
+              </span>
+              <span className="row-title">{lineUpName(RANKS[index].name)}</span>
+              <span className="row-note">{index === rank ? 'You are here' : `Level ${RANKS[index].fromLevel}`}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+
       <section className="section">
         <h2 className="section-title">Badges</h2>
         <p className="section-note">They come from your cook log, so changing a cook can change them.</p>
@@ -175,26 +200,6 @@ export function ChefScreen() {
       </section>
 
       <section className="section">
-        <h2 className="section-title">The kitchen ladder</h2>
-        <p className="section-note">
-          {nextRank === undefined
-            ? 'Top of the kitchen.'
-            : `Next promotion: ${nextRank.name.toLowerCase()} at level ${nextRank.fromLevel}.`}
-        </p>
-        <ol className="ladder">
-          {RANK_INDEXES.map((index) => (
-            <li key={index} className={index === rank ? 'rung rung-current' : 'rung'}>
-              <ChefSprite rank={index} look={chef} extras={worn} scale={2} decorative />
-              <span>
-                <span className="row-title">{RANKS[index].name}</span>
-                <span className="row-note">{index === rank ? 'You are here' : `Level ${RANKS[index].fromLevel}`}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="section">
         <h2 className="section-title">How XP works</h2>
         <ul className="plain-list">
           <li>
@@ -211,4 +216,18 @@ export function ChefScreen() {
       </section>
     </main>
   )
+}
+
+/**
+ * Where a rank's longest words may break in the line-up's narrow columns, with
+ * a hyphen (a soft hyphen, which shows only where the line breaks): six chefs
+ * across a phone leave each name about 3.5rem.
+ */
+const LINE_UP_BREAKS: Readonly<Record<string, string>> = { Dishwasher: 'Dish­washer', Executive: 'Exec­utive' }
+
+function lineUpName(name: string): string {
+  return name
+    .split(' ')
+    .map((word) => LINE_UP_BREAKS[word] ?? word)
+    .join(' ')
 }

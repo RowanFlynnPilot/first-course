@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { EquipmentList } from '../components/EquipmentList'
 import { IngredientList } from '../components/IngredientList'
 import { LockedNotice } from '../components/LockedNotice'
-import { Plate } from '../components/Plate'
+import { RecipePlate } from '../components/Plate'
 import { usePageTitle } from '../components/usePageTitle'
 import { useWrite } from '../components/useWrite'
 import { ErrorNotice, Saving } from '../components/WriteStatus'
@@ -49,7 +49,7 @@ export function RecipeScreen() {
       <MenuLink />
 
       <header className="recipe-head">
-        <Plate state={state} goodCooks={good} size={64} />
+        <RecipePlate recipe={recipe} logs={logs} size={64} />
         <div>
           {/* The track is what the extras count: "Cook the basics 5 times." */}
           <p className="row-note">
@@ -182,14 +182,18 @@ function Written({ content, riceLeft, shop }: { content: RecipeContent; riceLeft
         <dl className="tab">
           <div>
             <dt>Cooking it</dt>
-            <dd>{formatCents(cookCostPerServingCents(content, shop.prices))} a serving</dd>
+            <dd>
+              <span className="figure">{formatCents(cookCostPerServingCents(content, shop.prices))}</span> a serving
+            </dd>
           </div>
           <div className="tab-order">
             <dt>
               Ordering it
               <span className="row-note">{content.delivery.label}</span>
             </dt>
-            <dd>{formatCents(orderCostPerServingCents(content))} a serving</dd>
+            <dd>
+              <span className="figure">{formatCents(orderCostPerServingCents(content))}</span> a serving
+            </dd>
           </div>
           <div className="tab-kept">
             <dt>
@@ -198,7 +202,7 @@ function Written({ content, riceLeft, shop }: { content: RecipeContent; riceLeft
               <span className="row-note">For {plural(countedServings(content), 'serving', 'servings')}</span>
             </dt>
             <dd>
-              <mark>{formatCents(keptPerCookCents(content, shop.prices))}</mark> each time
+              <mark className="figure">{formatCents(keptPerCookCents(content, shop.prices))}</mark> each time
             </dd>
           </div>
         </dl>

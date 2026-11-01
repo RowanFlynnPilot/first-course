@@ -99,11 +99,11 @@ test.describe('timers in cook mode', () => {
     await kitchen.open('#/cook/sheet-pan-sausage/3', SALAD_DONE)
     await page.getByRole('button', { name: 'Start 15:00 timer' }).click()
     await page.clock.fastForward('05:00')
-    await expect(page.getByRole('timer')).toContainText(/^(10:00|9:[45]\d)Stop timer$/)
+    await expect(page.getByRole('timer')).toContainText(/^Potatoes(10:00|9:[45]\d)Ends 6:15 PMStop timer$/)
 
     await page.reload()
     await expect(page.getByText('Step 3 of 8')).toBeVisible()
-    await expect(page.getByRole('timer')).toContainText(/^(10:00|9:[45]\d)Stop timer$/)
+    await expect(page.getByRole('timer')).toContainText(/^Potatoes(10:00|9:[45]\d)Ends 6:15 PMStop timer$/)
     await expect(page.getByText('The page reloaded. Tap anywhere so your timers can ring.')).toBeVisible()
 
     await page.getByText('Step 3 of 8').click()

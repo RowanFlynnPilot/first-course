@@ -364,6 +364,15 @@ export function spriteFrames(
 export const SPRITE_KEYS = ['K', 'E', 'S', 's', 'H', 'W', 'w', 'B', 'b', 'Y', 'y', 'R', 'G', 'P'] as const
 export type SpriteKey = (typeof SPRITE_KEYS)[number]
 
+/**
+ * A rank not reached yet, on the kitchen ladder: the chef's shape in the
+ * greys a locked badge uses, outline a shade darker, so the costume ahead
+ * shows only as a silhouette.
+ */
+export const SILHOUETTE_PALETTE: Readonly<Record<SpriteKey, string>> = Object.fromEntries(
+  SPRITE_KEYS.map((key) => [key, key === 'K' ? '#9aa1ad' : '#c4cad2']),
+) as Record<SpriteKey, string>
+
 export function spritePalette(look: Look): Record<SpriteKey, string> {
   return {
     K: '#131a33',
