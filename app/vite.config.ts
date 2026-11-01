@@ -1,5 +1,9 @@
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { CACHE_PREFIX } from './src/sw/route.ts'
 
 /**
  * A content security policy for the built page, as a meta tag: GitHub Pages
@@ -36,10 +40,70 @@ function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
   }
 }
 
+/** The files of public/ the app shell keeps: the fonts, the icons and the manifest, not the licenses beside the fonts. */
+const SHELL_PUBLIC = /\.(woff2|png|svg|webmanifest)$/
+
+/**
+ * The service worker (src/sw/worker.ts), built into sw.js beside the page,
+ * with the files of this deploy it keeps and a cache named from all of them:
+ * the page's text, the hashed names of the scripts and styles (a hashed name
+ * is its content), and the contents of the public files, whose names carry no
+ * hash. Any change to any of them is a new cache name, so a new sw.js, which
+ * the phone installs on its next online open (src/sw/route.ts says how the
+ * worker answers meanwhile). Built only by `vite build`: the development
+ * server has no worker.
+ */
+function appShell(): Plugin {
+  let root = ''
+  let publicDir = ''
+  return {
+    name: 'app-shell',
+    apply: 'build',
+    // After the page is written into the bundle, so its text is part of the cache name.
+    enforce: 'post',
+    configResolved(config) {
+      root = config.root
+      publicDir = config.publicDir
+    },
+    buildStart() {
+      this.emitFile({ type: 'chunk', id: resolve(root, 'src/sw/worker.ts'), fileName: 'sw.js' })
+    },
+    generateBundle(_options, bundle) {
+      const worker = bundle['sw.js']
+      if (worker?.type !== 'chunk') throw new Error('The build has no sw.js chunk')
+      const page = bundle['index.html']
+      if (page?.type !== 'asset') throw new Error('The build has no index.html for the service worker to keep')
+      if (worker.imports.length > 0 || worker.dynamicImports.length > 0) {
+        throw new Error(`sw.js imports other chunks (${[...worker.imports, ...worker.dynamicImports].join(', ')}): a service worker must be one file`)
+      }
+      const built = Object.keys(bundle)
+        .filter((name) => name !== 'sw.js' && name !== 'index.html')
+        .toSorted()
+      const kept = publicFiles(publicDir)
+      const hash = createHash('sha256').update(page.source)
+      for (const name of built) hash.update(`\0${name}`)
+      for (const file of kept) hash.update(`\0${file}\0`).update(readFileSync(join(publicDir, file)))
+      const cache = `${CACHE_PREFIX}${hash.digest('hex').slice(0, 16)}`
+      // '' is the page: the scope's own address, which is what an installed app opens.
+      const shell = { cache, files: ['', ...built, ...kept] }
+      worker.code = `const SHELL = ${JSON.stringify(shell)};\n${worker.code}`
+    },
+  }
+}
+
+/** The public files the shell keeps, as paths under public/ with forward slashes, sorted. */
+function publicFiles(publicDir: string): string[] {
+  if (publicDir === '') throw new Error('The build has no public folder for the app shell')
+  return readdirSync(publicDir, { recursive: true, encoding: 'utf8' })
+    .map((file) => file.replaceAll('\\', '/'))
+    .filter((file) => SHELL_PUBLIC.test(file))
+    .toSorted()
+}
+
 // base matches the GitHub Pages path: https://rowanflynnpilot.github.io/first-course/
 export default defineConfig(({ mode }) => ({
   base: '/first-course/',
-  plugins: [react(), contentSecurityPolicy(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL)],
+  plugins: [react(), contentSecurityPolicy(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL), appShell()],
   build: {
     rolldownOptions: {
       output: {

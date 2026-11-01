@@ -25,5 +25,7 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  /* The service worker is checked with a worker's globals (tsconfig.sw.json). */
+  "exclude": ["src/sw/worker.ts"]
 }

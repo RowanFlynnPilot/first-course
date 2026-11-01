@@ -44,3 +44,19 @@ createRoot(root).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+// The app shell on the phone (src/sw/), so the installed app opens with no signal. Built only into a
+// production build. A service worker exists only on HTTPS and localhost, like the wake lock: the plain-HTTP
+// address used to test on a phone has none, and opens only with signal. Registered after the page has loaded,
+// so its downloads do not compete with the page's own; the browser checks sw.js with the server, past its
+// cache, on every open (updateViaCache), which is how a new deploy is found.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+      scope: import.meta.env.BASE_URL,
+      updateViaCache: 'none',
+    })
+    // Ask the phone not to clear what the app keeps (the shell, the kitchen, the cart) when space runs low.
+    void navigator.storage.persist()
+  })
+}

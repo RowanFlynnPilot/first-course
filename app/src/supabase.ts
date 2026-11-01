@@ -63,6 +63,7 @@ function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise
 const publishableKey: string = key
 const base = new URL(url)
 const authUrl = new URL('auth/v1', base).href
+const storageKey = `sb-${base.hostname.split('.')[0]}-auth-token`
 
 /**
  * Accounts and the session. The session is kept under the key supabase-js
@@ -72,12 +73,38 @@ const authUrl = new URL('auth/v1', base).href
 export const auth = new AuthClient({
   url: authUrl,
   headers: { Authorization: `Bearer ${publishableKey}`, apikey: publishableKey },
-  storageKey: `sb-${base.hostname.split('.')[0]}-auth-token`,
+  storageKey,
   autoRefreshToken: true,
   persistSession: true,
   detectSessionInUrl: false,
   fetch: fetchWithTimeout,
 })
+
+/**
+ * The account whose sign-in this phone holds, or null with none: which
+ * kitchen the phone kept (lib/snapshot.ts) to draw before the auth client has
+ * answered, and while a sign-in past its hour waits for signal to renew.
+ *
+ * Read from what the auth client stores under the app's own key, because
+ * nothing else can say it then: the client reports no session at all until
+ * the renewal gets through, and asking Supabase whose token it is needs the
+ * signal there is none of. Only the account id is read, never the tokens,
+ * and nothing is sent with it: it picks which of this phone's own stored
+ * kitchens to draw, from the same storage it was read from. Whether the cook
+ * is signed in is still the auth client's to say, and the kitchen loads
+ * nothing until it does (App.tsx).
+ */
+export function storedAccount(): string | null {
+  const stored = localStorage.getItem(storageKey)
+  if (stored === null) return null
+  const session = JSON.parse(stored) as { user?: { id?: unknown } } | null
+  const id = session?.user?.id
+  if (typeof id !== 'string' || !ACCOUNT_ID.test(id)) throw new Error('The sign-in stored on this phone names no account')
+  return id
+}
+
+/** Supabase's account ids are UUIDs. */
+const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
  * Every Data API request carries the key, and the signed-in cook's token, so

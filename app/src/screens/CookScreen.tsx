@@ -14,6 +14,7 @@ import type { EquipmentId } from '../curriculum/equipment'
 import { INGREDIENTS } from '../curriculum/ingredients'
 import type { Recipe, RecipeContent } from '../curriculum/types'
 import { clearCooking, loadCooking, saveCooking } from '../lib/cooking'
+import { canSpeak, readAloudOn, say, setReadAloud, stepSpeech, stopSpeaking } from '../lib/speech'
 import { clearTimers } from '../lib/timers'
 import { formatClock, inSentence, readyAt } from '../lib/format'
 import { cookable, lastNote, lastTroubles, type CookLog } from '../lib/progress'
@@ -82,7 +83,17 @@ function CookMode({
     clearTimers(localStorage, userId, recipe.id)
     return { from: step, cooksBefore: logs.filter((cook) => cook.recipeId === recipe.id).length }
   })
-  const timers = useCookTimers(userId, recipe.id, plan)
+  // Read aloud (lib/speech.ts): this phone's setting for this cook, off unless turned on, and only where
+  // the browser has a voice (the setting is per phone, but a browser can lose its voice).
+  const [aloud, setAloud] = useState(() => canSpeak() && readAloudOn(localStorage, userId))
+  const timers = useCookTimers(userId, recipe.id, plan, aloud)
+  // Leaving cook mode stops the voice, mid-sentence or not.
+  useEffect(
+    () => () => {
+      if (canSpeak()) stopSpeaking()
+    },
+    [],
+  )
   usePageTitle(`${step === 0 ? 'Before you start' : `Step ${step} of ${last}`}: ${recipe.title}`)
   const screenStaysOn = useWakeLock()
   const now = useNow()
@@ -145,6 +156,14 @@ function CookMode({
   // What comes after this step, so the cook can look ahead without tapping away.
   const following = content.steps[step]
   const nextLine = following === undefined ? 'Log how it went.' : firstSentence(following.text)
+
+  // Said on the tap itself, which a phone needs before it will speak.
+  function readAloud(on: boolean) {
+    setReadAloud(localStorage, userId, on)
+    setAloud(on)
+    if (on) say('Reading steps and timers aloud.')
+    else stopSpeaking()
+  }
 
   return (
     <main className="page cook">
@@ -231,6 +250,17 @@ function CookMode({
             <p className="cook-meat">Leave the meat in the fridge until the step that uses it.</p>
           )}
           <p className="cook-meat">Start now and you eat around {readyAt(now, content.totalMinutes)}.</p>
+          {canSpeak() ? (
+            <label className="check-label">
+              <input type="checkbox" checked={aloud} onChange={(event) => readAloud(event.target.checked)} />
+              <span>
+                <span className="row-title">Read steps and timers aloud</span>
+                <span className="row-note">Each step as you tap on, and what a timer says when it rings.</span>
+              </span>
+            </label>
+          ) : (
+            <p className="row-note">This browser cannot read steps aloud.</p>
+          )}
           <details className="amounts">
             <summary>Read every step once first</summary>
             <ol className="method">
@@ -320,7 +350,14 @@ function CookMode({
           </Link>
         )}
         {step < last ? (
-          <Link className="button" to={`/cook/${recipe.id}/${step + 1}`} ref={onward}>
+          <Link
+            className="button"
+            to={`/cook/${recipe.id}/${step + 1}`}
+            ref={onward}
+            onClick={() => {
+              if (aloud && following !== undefined) say(stepSpeech(step + 1, last, following.text))
+            }}
+          >
             {step === 0 ? 'Everything is out' : 'Next step'}
           </Link>
         ) : (

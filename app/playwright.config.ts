@@ -29,6 +29,9 @@ export default defineConfig({
     timezoneId: 'America/Chicago',
     locale: 'en-US',
     trace: 'retain-on-failure',
+    // The app shell's service worker (src/sw/) would answer the page's own requests, out of the fake's
+    // sight. Only the tests of opening with no signal (offline.e2e.ts) let it register.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'phone', testIgnore: 'screens.e2e.ts' },

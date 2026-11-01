@@ -256,8 +256,7 @@ export function ShopScreen() {
       <p className="section-note">
         Marks the recipes you have everything for as bought, and puts the staples and kit you checked off into your
         pantry and kit. The plan stays until you cook. Your checks are kept on this phone, so checking off works with
-        no signal while the app is open. If your phone closes the app, the list needs signal to come back: share it
-        to Notes before a store with no signal.
+        no signal, and with no signal the app opens on the list as this phone last loaded it.
       </p>
     </section>
   )

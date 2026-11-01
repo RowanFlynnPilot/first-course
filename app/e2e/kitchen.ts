@@ -26,7 +26,8 @@ export const test = base.extend<{ kitchen: Kitchen }>({
     const own = new URL(baseURL ?? '').origin
     let errorScreenExpected = false
     page.on('pageerror', (error) => pageErrors.push(error.message))
-    page.on('request', (request) => {
+    // The context's requests, not only the page's: a service worker's (offline.e2e.ts) count too.
+    page.context().on('request', (request) => {
       const url = new URL(request.url())
       if (url.protocol === 'data:' || url.protocol === 'blob:') return
       if (url.origin !== own && url.origin !== SUPABASE_URL) otherSites.push(request.url())
