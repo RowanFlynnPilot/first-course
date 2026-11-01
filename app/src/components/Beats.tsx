@@ -3,8 +3,11 @@
 // the menu shows the rest of what the cook earned.
 
 import { useEffect, useRef, type ReactNode } from 'react'
+import { TECHNIQUES } from '../curriculum/techniques'
 import type { Recipe } from '../curriculum/types'
 import { badgeById, usualBadge } from '../lib/badges'
+import { formatCookedOn } from '../lib/format'
+import { skillRoad, type CookLog } from '../lib/progress'
 import type { Chef } from '../lib/chefs'
 import type { ExtraId } from '../lib/extras'
 import { RANKS, type RankIndex } from '../lib/leveling'
@@ -103,7 +106,17 @@ export function PromotionBeat({
   )
 }
 
-export function UsualBeat({ recipe, last, onDone }: { recipe: Recipe; last: boolean; onDone: () => void }) {
+export function UsualBeat({
+  recipe,
+  logs,
+  last,
+  onDone,
+}: {
+  recipe: Recipe
+  logs: readonly CookLog[]
+  last: boolean
+  onDone: () => void
+}) {
   const badge = usualBadge(recipe)
   return (
     <Beat
@@ -120,6 +133,14 @@ export function UsualBeat({ recipe, last, onDone }: { recipe: Recipe; last: bool
     >
       {/* No link to the recipe here: leaving the menu now would drop what is still to show of this cook. */}
       <p>You have learned every skill it needs. Next time you would order it, cook it instead.</p>
+      {/* The road here, cook by cook: each skill and the recipe that taught it. */}
+      <ul className="beat-road">
+        {skillRoad(recipe, logs).map(({ technique, teacher, learnedOn }) => (
+          <li key={technique}>
+            {TECHNIQUES[technique].name}: {teacher.title}, {formatCookedOn(learnedOn)}
+          </li>
+        ))}
+      </ul>
       <p>A cook at Decent or better earns the {badgeById(badge).name} badge.</p>
     </Beat>
   )

@@ -27,14 +27,14 @@ export type Database = {
                   ]
                 },"cook_logs": {
                   Row: {
-                    "cooked_on": string,"created_at": string,"id": string,"notes": string,"rating": number,"recipe_id": string,"user_id": string
+                    "cooked_on": string,"created_at": string,"id": string,"notes": string,"rating": number,"recipe_id": string,"troubles": (string)[],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cooked_on": string,"created_at"?: string,"id"?: string,"notes"?: string,"rating": number,"recipe_id": string,"user_id"?: string
+                    "cooked_on": string,"created_at"?: string,"id"?: string,"notes"?: string,"rating": number,"recipe_id": string,"troubles"?: (string)[],"user_id"?: string
                   }
                   Update: {
-                    "cooked_on"?: string,"created_at"?: string,"id"?: string,"notes"?: string,"rating"?: number,"recipe_id"?: string,"user_id"?: string
+                    "cooked_on"?: string,"created_at"?: string,"id"?: string,"notes"?: string,"rating"?: number,"recipe_id"?: string,"troubles"?: (string)[],"user_id"?: string
                   }
                   Relationships: [
                     

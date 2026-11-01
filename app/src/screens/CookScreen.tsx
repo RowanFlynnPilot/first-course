@@ -15,8 +15,8 @@ import { INGREDIENTS } from '../curriculum/ingredients'
 import type { Recipe, RecipeContent } from '../curriculum/types'
 import { clearCooking, loadCooking, saveCooking } from '../lib/cooking'
 import { clearTimers } from '../lib/timers'
-import { formatClock, readyAt } from '../lib/format'
-import { cookable, lastNote, type CookLog } from '../lib/progress'
+import { formatClock, inSentence, readyAt } from '../lib/format'
+import { cookable, lastNote, lastTroubles, type CookLog } from '../lib/progress'
 import { useKitchen } from '../kitchen'
 
 /** A timer this long or longer gets a word about leaving the page. */
@@ -116,6 +116,8 @@ function CookMode({
   if (current === undefined) throw new Error(`${recipe.title} has no step ${step}`)
   const timer = current === null ? null : current.timer
   const note = lastNote(recipe.id, logs)
+  // What went wrong last time, each fix shown on the step where it is decided (and all of them on step 0).
+  const fixes = lastTroubles(recipe, logs)
   const elsewhere = timers.labels.filter((label) => label !== timer?.label)
   // The step just passed had a timer that was never started: the cook tapped
   // on without it, and the recipe gives no other "when". Offered on this step
@@ -238,6 +240,18 @@ function CookMode({
             </ol>
           </details>
           {note !== null && <p className="notice notice-info">Last time you wrote: “{note}”</p>}
+          {fixes.length > 0 && (
+            <div className="notice notice-info last-time">
+              <p>Last time:</p>
+              <ul>
+                {fixes.map((trouble) => (
+                  <li key={trouble.id}>
+                    {trouble.sign}. {trouble.fix} (step {trouble.step})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <h2 className="section-title">Ingredients</h2>
           <IngredientList ingredients={content.ingredients} />
           <h2 className="section-title">Equipment</h2>
@@ -246,6 +260,13 @@ function CookMode({
       ) : (
         <section className="cook-body">
           <h1 className="cook-text">{current.text}</h1>
+          {fixes
+            .filter((trouble) => trouble.step === step)
+            .map((trouble) => (
+              <p key={trouble.id} className="notice notice-info last-time">
+                Last time: {inSentence(trouble.sign)}. {trouble.fix}
+              </p>
+            ))}
           {timer !== null && (
             <div className="timer" role="timer" aria-live="off">
               {left === null ? (

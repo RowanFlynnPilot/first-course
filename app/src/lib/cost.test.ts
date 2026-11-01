@@ -29,6 +29,8 @@ const content: RecipeContent = {
   delivery: { label: 'Eggs', menuPriceCents: 1000, side: false },
   leftovers: null,
   pairing: { wine: 'Cava', principle: 'Bubbles cut richness', why: '' },
+  nailedIt: [],
+  troubles: [],
 }
 
 describe('cost', () => {
@@ -68,7 +70,7 @@ describe('cost', () => {
   })
 
   it('counts every cook toward what is kept, Rough ones included: you still did not order', () => {
-    const rough: CookLog = { id: 'r', recipeId: 'chopped-salad', cookedOn: '2026-10-01', rating: 1, notes: '' }
+    const rough: CookLog = { id: 'r', recipeId: 'chopped-salad', cookedOn: '2026-10-01', rating: 1, notes: '', troubles: [] }
     const salad = recipeById('chopped-salad').content
     expect(totalKeptCents([rough], ESTIMATES)).toBe(keptPerCookCents(salad, ESTIMATES))
     expect(totalKeptCents([rough, { ...rough, id: 'd', rating: 2 }], ESTIMATES)).toBe(2 * keptPerCookCents(salad, ESTIMATES))

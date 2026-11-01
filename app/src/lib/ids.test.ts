@@ -52,6 +52,40 @@ const SHIPPED = {
     'kitchen-towel', 'wooden-spoon', 'red-clogs', 'smash-spatula', 'pizza-patch', 'whisk', 'yellow-clogs',
     'chopsticks'
   ],
+  // What went wrong on a cook: cook_logs.troubles holds these, per recipe (00011).
+  troubles: {
+    'chopped-salad': ['board-slid', 'tomatoes-squashed', 'onion-too-strong', 'tasted-flat', 'too-sour'],
+    'soft-scrambled-eggs': ['rubbery', 'browned', 'butter-browned', 'streaky'],
+    'aglio-e-olio': ['garlic-burned', 'oily-not-saucy', 'no-pasta-water', 'pasta-mushy', 'bland'],
+    'grilled-cheese': ['burned-outside', 'pale-patches', 'butter-tore-bread', 'cheese-not-melted', 'cheese-ran-out'],
+    'fried-egg-rice-bowl': ['rice-gummy', 'rice-hard', 'rice-burned', 'rice-wet', 'egg-not-crisp'],
+    'sheet-pan-sausage': ['vegetables-steamed', 'potatoes-pale', 'nothing-browned', 'potatoes-hard', 'uneven-pieces'],
+    'marinara-pasta': ['onion-browned', 'onion-crunchy', 'sauce-watery', 'sauce-scorched', 'too-sharp'],
+    'pasta-al-limone': ['greasy', 'cheese-clumped', 'bitter', 'too-thick', 'watery'],
+    'seared-chicken-thighs': ['stuck-and-tore', 'pale-not-brown', 'gray-and-steamed', 'undercooked', 'smoky'],
+    'egg-fried-rice': ['mushy', 'stuck', 'eggs-rubbery', 'garlic-burned', 'bland'],
+    'onion-melt': ['onions-burned', 'onions-pale', 'onions-mushy', 'bread-burned', 'onions-slid-out'],
+    'red-lentil-dal': ['seeds-burned', 'seeds-no-sizzle', 'dal-stuck', 'lentils-whole', 'flat'],
+    'oven-fries-aioli': ['aioli-split', 'bowl-spun', 'fries-soggy', 'fries-stuck', 'fries-pale'],
+    'chicken-pan-sauce': ['fond-burned', 'sauce-greasy', 'sauce-thin', 'no-brown-bits', 'chicken-stuck'],
+    'smash-cheeseburger': ['crust-stuck', 'no-crust', 'thick-patty', 'beef-stuck-to-spatula', 'too-smoky'],
+    'weeknight-meat-sauce': ['beef-gray', 'sauce-scorched', 'greasy', 'paste-burned', 'sauce-thin'],
+    'chicken-broccoli-stir-fry': ['sauce-lumpy', 'sauce-thin', 'chicken-gray', 'broccoli-hard', 'too-salty'],
+    'chana-masala': ['sharp-and-thin', 'spices-burned', 'onion-pale', 'seeds-no-sizzle', 'sauce-watery'],
+    'pan-pizza': ['dough-flat', 'crust-dense', 'middle-soggy', 'bottom-pale', 'dough-sprang-back'],
+    'chicken-cutlets': ['greasy', 'breading-fell-off', 'dark-but-underdone', 'soggy-bottom', 'oil-cooled'],
+    'chicken-tikka': ['no-char', 'blackened', 'bland', 'marinade-curdled', 'raita-watery'],
+    carbonara: ['scrambled', 'too-thin', 'pasty', 'bacon-flabby', 'too-salty'],
+    'thai-green-curry': ['too-spicy', 'paste-raw', 'grainy', 'flat', 'too-salty'],
+    'beef-and-broccoli': ['chewy', 'slices-thick', 'beef-gray', 'slices-clumped', 'sauce-lumpy'],
+    'double-smash-burger': ['onions-not-ready', 'sauce-split', 'fries-soggy', 'crust-stuck', 'fries-cold'],
+    'crispy-chicken-sandwich': ['mayo-split', 'greasy-crust', 'dark-but-underdone', 'soggy-bun', 'breading-fell-off'],
+    'margherita-pizza': ['soggy-middle', 'watery-cheese', 'dough-tore', 'pale-crust', 'stuck-to-board'],
+    'ragu-bolognese': ['scorched', 'too-dry', 'beef-gray', 'greasy', 'pasta-dry'],
+    'pad-thai': ['noodles-mushy', 'noodles-hard', 'noodles-broke', 'too-sour', 'chicken-gray'],
+    'general-tsos-chicken': ['soggy', 'greasy', 'coating-patchy', 'sauce-lumpy', 'garlic-burned'],
+    'chicken-tikka-masala': ['sauce-sharp', 'spices-burned', 'no-char', 'blackened', 'sauce-too-thick'],
+  } as Readonly<Record<string, readonly string[]>>,
 } as const
 
 describe('ids the database checks', () => {
@@ -71,6 +105,11 @@ describe('ids a cook has saved', () => {
     expect(SHIPPED.ingredients.filter((id) => !Object.hasOwn(INGREDIENTS, id)), 'ingredients gone').toEqual([])
     expect(SHIPPED.equipment.filter((id) => !Object.hasOwn(EQUIPMENT, id)), 'equipment gone').toEqual([])
     expect(SHIPPED.extras.filter((id) => !extras.has(id)), 'extras gone').toEqual([])
+    // A trouble is stored with its recipe, so one is gone if its recipe no longer lists it.
+    for (const [recipeId, ids] of Object.entries(SHIPPED.troubles)) {
+      const troubles = new Set(RECIPES.find((recipe) => recipe.id === recipeId)?.content.troubles.map((trouble) => trouble.id))
+      expect(ids.filter((id) => !troubles.has(id)), `${recipeId} troubles gone`).toEqual([])
+    }
   })
 
   it('list every id that ships, so the list above stays whole', () => {
@@ -79,5 +118,9 @@ describe('ids a cook has saved', () => {
     expect(Object.keys(INGREDIENTS).filter((id) => !shipped(SHIPPED.ingredients).has(id))).toEqual([])
     expect(Object.keys(EQUIPMENT).filter((id) => !shipped(SHIPPED.equipment).has(id))).toEqual([])
     expect(EXTRAS.map((extra) => extra.id).filter((id) => !shipped(SHIPPED.extras).has(id))).toEqual([])
+    for (const recipe of RECIPES) {
+      const pinned = shipped(SHIPPED.troubles[recipe.id] ?? [])
+      expect(recipe.content.troubles.map((trouble) => trouble.id).filter((id) => !pinned.has(id)), `${recipe.id} troubles`).toEqual([])
+    }
   })
 })

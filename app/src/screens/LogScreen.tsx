@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { NailedItCues, NOTES_LABEL, NOTES_PLACEHOLDER, TroublePicker } from '../components/CookFeedback'
 import { LockedPage } from '../components/LockedNotice'
 import { RatingPicker } from '../components/RatingPicker'
 import { usePageTitle } from '../components/usePageTitle'
@@ -9,7 +10,7 @@ import { clearCooking, loadCooking } from '../lib/cooking'
 import { insertCookLog, newCookId, NOTES_MAX } from '../lib/cookLogs'
 import { checkCookedOn, EARLIEST_COOK, localDateString } from '../lib/format'
 import { cookNotice, type CookNotice } from '../lib/notice'
-import { cookable, whatTheRatingDecides, type Rating } from '../lib/progress'
+import { cookable, keptTroubles, whatTheRatingDecides, type Rating } from '../lib/progress'
 import { clearTimers, loadTimers, shownTimers } from '../lib/timers'
 import type { Recipe } from '../curriculum/types'
 import { useToday } from '../components/useNow'
@@ -34,6 +35,7 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
   usePageTitle(`Log a cook: ${recipe.title}`)
   const [rating, setRating] = useState<Rating | null>(null)
   const [notes, setNotes] = useState('')
+  const [troubles, setTroubles] = useState<readonly string[]>([])
   // Today where the cook is, kept current: the latest date the form takes.
   const today = useToday()
   // The day the cook finished it, when cook mode says so: dinner logged from the menu the next
@@ -70,7 +72,14 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
     const running = Object.values(shownTimers(loadTimers(localStorage, userId, recipe.id), now)).some((timer) => timer.endsAt > now)
     if (running && !window.confirm('A timer is still running. Stop it and log the cook?')) return
     void run(async () => {
-      const log = await insertCookLog({ id: cookId, recipeId: recipe.id, cookedOn, rating, notes: notes.trim() })
+      const log = await insertCookLog({
+        id: cookId,
+        recipeId: recipe.id,
+        cookedOn,
+        rating,
+        notes: notes.trim(),
+        troubles: keptTroubles(recipe, rating, troubles),
+      })
       // The cook is over: its timers are done, and the menu stops asking how it went.
       clearTimers(localStorage, userId, recipe.id)
       clearCooking(localStorage, userId, recipe.id)
@@ -93,14 +102,16 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
         <p className="section-note" id="rating-decides">
           {whatTheRatingDecides(recipe, logs)}
         </p>
-        <RatingPicker value={rating} onChange={setRating} describedBy="rating-decides" />
+        <NailedItCues recipe={recipe} id="nailed-it" />
+        <RatingPicker value={rating} onChange={setRating} describedBy="rating-decides nailed-it" />
+        <TroublePicker recipe={recipe} rating={rating} value={troubles} onChange={setTroubles} />
         <label className="field">
-          Notes for next time
+          {NOTES_LABEL}
           <textarea
             maxLength={NOTES_MAX}
             rows={3}
             value={notes}
-            placeholder="Pan was too hot. Use less lemon."
+            placeholder={NOTES_PLACEHOLDER}
             onChange={(event) => setNotes(event.target.value)}
           />
         </label>

@@ -214,6 +214,7 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         <Resume userId={userId} logs={logs} now={now} />
 
         {logs.length === 0 && <FirstSteps shop={shop} />}
+        <WelcomeBack logs={logs} shop={shop} today={today} />
 
         {/* Keyed by the dish, so a button busy for one suggestion is not busy for the next. */}
         <UpNext
@@ -324,6 +325,7 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         <UsualBeat
           key={moment.recipe.id}
           recipe={moment.recipe}
+          logs={logs}
           last={seen === moments.length - 1}
           onDone={() => setSeen(seen + 1)}
         />
@@ -545,6 +547,45 @@ function ResumeCard({ userId, cooking, now, onLetGo }: { userId: string; cooking
           {step === 'log' ? 'Not logging it' : 'Not cooking it now'}
         </button>
       </div>
+    </section>
+  )
+}
+
+/** Away this many days without a cook, and the menu says welcome back. */
+export const WELCOME_BACK_DAYS = 21
+
+/**
+ * Back after three weeks or more without a cook: what is still the cook's,
+ * and one easy way back in, a recipe already cooked well, quickest first,
+ * with nothing to buy if one needs nothing. The streak may be gone; what was
+ * learned is not. Until the next cook.
+ */
+function WelcomeBack({ logs, shop, today }: { logs: readonly CookLog[]; shop: Shop; today: string }) {
+  const last = logs.reduce<string | null>((latest, log) => (latest === null || log.cookedOn > latest ? log.cookedOn : latest), null)
+  if (last === null) return null
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / 86_400_000)
+  if (days < WELCOME_BACK_DAYS) return null
+  const skills = learnedTechniques(logs).size
+  const mastered = RECIPES.filter((recipe) => recipeState(recipe, logs) === 'mastered').length
+  const easy = RECIPES.filter((recipe) => recipeState(recipe, logs) !== 'locked' && goodCooks(recipe, logs) > 0).toSorted(
+    (a, b) =>
+      Number(readyTonight(b, shop, today)) - Number(readyTonight(a, shop, today)) ||
+      a.content.totalMinutes - b.content.totalMinutes,
+  )[0]
+  const kept = [plural(skills, 'skill', 'skills'), ...(mastered === 0 ? [] : [`${mastered} mastered ${mastered === 1 ? 'recipe' : 'recipes'}`])]
+  return (
+    <section className="notice notice-info welcome-back" aria-label="Welcome back">
+      <p>
+        Welcome back. It has been {plural(Math.floor(days / 7), 'week', 'weeks')} since your last cook.
+        {skills > 0 && ` Your ${listOf(kept)} ${skills === 1 && mastered === 0 ? 'is' : 'are'} still yours.`}
+      </p>
+      {easy !== undefined && (
+        <p>
+          An easy one to start again: <Link to={`/recipe/${easy.id}`}>{easy.title}</Link>,{' '}
+          {formatMinutes(easy.content.totalMinutes)}
+          {readyTonight(easy, shop, today) ? ', with what you have.' : '.'}
+        </p>
+      )}
     </section>
   )
 }

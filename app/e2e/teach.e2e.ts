@@ -1,0 +1,91 @@
+// What a cook learns from the last one: what Nailed it looks like, what went
+// wrong, the fix on its step next time, and a way back in after weeks away.
+
+import { recipeById } from '../src/curriculum/recipes'
+import { expect, FRESH, rateAndSave, test } from './kitchen'
+
+const salad = recipeById('chopped-salad')
+const trouble = (id: string) => {
+  const found = salad.content.troubles.find((candidate) => candidate.id === id)
+  if (found === undefined) throw new Error(`The salad has no trouble ${id}`)
+  return found
+}
+
+test.describe('what went wrong', () => {
+  test('the log form shows what Nailed it looks like, and asks what went wrong once the rating says something did', async ({
+    page,
+    kitchen,
+  }) => {
+    await kitchen.open('#/cook/chopped-salad/log', FRESH)
+    const cues = page.locator('.cues')
+    await expect(cues).toContainText('What Nailed it looks like')
+    await expect(cues.locator('li')).toHaveCount(salad.content.nailedIt.length)
+    // Read with the ratings, so a screen reader hears the cues before choosing.
+    await expect(page.locator('fieldset.ratings')).toHaveAttribute('aria-describedby', /nailed-it/)
+    await expect(page.getByRole('group', { name: 'What went wrong?' })).toHaveCount(0)
+    await page.getByRole('radio', { name: /^Rough/ }).check()
+    const wrong = page.getByRole('group', { name: 'What went wrong?' })
+    await expect(wrong.getByRole('checkbox')).toHaveCount(salad.content.troubles.length)
+    await wrong.getByRole('checkbox', { name: trouble('tasted-flat').sign }).check()
+    // Nailed it has nothing to fix: the question goes, and nothing is kept.
+    await page.getByRole('radio', { name: /^Nailed it/ }).check()
+    await expect(page.getByRole('group', { name: 'What went wrong?' })).toHaveCount(0)
+    await page.getByRole('radio', { name: /^Rough/ }).check()
+    await rateAndSave(page, 'Rough')
+    await expect(page.getByRole('region', { name: 'This cook' })).toBeVisible()
+    expect(kitchen.backend.table('cook_logs')).toMatchObject([{ recipe_id: salad.id, rating: 1, troubles: ['tasted-flat'] }])
+  })
+
+  test('a Nailed it cook keeps no troubles, even ones checked before the rating changed', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/chopped-salad/log', FRESH)
+    await page.getByRole('radio', { name: /^Decent/ }).check()
+    await page.getByRole('group', { name: 'What went wrong?' }).getByRole('checkbox', { name: trouble('too-sour').sign }).check()
+    await rateAndSave(page, 'Nailed it')
+    await expect(page.getByRole('region', { name: 'This cook' })).toBeVisible()
+    expect(kitchen.backend.table('cook_logs')).toMatchObject([{ rating: 3, troubles: [] }])
+  })
+
+  test('the next cook shows each fix on its step, and all of them before it starts', async ({ page, kitchen }) => {
+    const flat = trouble('tasted-flat')
+    await kitchen.open('#/cook/chopped-salad/0', { logs: [{ recipe: salad.id, rating: 1, troubles: ['tasted-flat', 'board-slid'] }] })
+    const before = page.locator('.last-time')
+    await expect(before).toContainText('Last time:')
+    await expect(before).toContainText(`${flat.sign}. ${flat.fix} (step ${flat.step})`)
+    await page.goto(`#/cook/chopped-salad/${flat.step}`)
+    await expect(page.locator('.last-time')).toContainText(flat.fix)
+    // A step with nothing to fix says nothing about last time.
+    const clean = salad.content.steps.findIndex((_, index) => !salad.content.troubles.some((t) => t.step === index + 1)) + 1
+    await page.goto(`#/cook/chopped-salad/${clean}`)
+    await expect(page.locator('.last-time')).toHaveCount(0)
+  })
+
+  test('changing a cook can change what went wrong', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/chopped-salad', { logs: [{ recipe: salad.id, rating: 2, troubles: ['too-sour'] }] })
+    await page.getByRole('link', { name: /Oct 1, 2026/ }).first().click()
+    const wrong = page.getByRole('group', { name: 'What went wrong?' })
+    await expect(wrong.getByRole('checkbox', { name: trouble('too-sour').sign })).toBeChecked()
+    await wrong.getByRole('checkbox', { name: trouble('too-sour').sign }).uncheck()
+    await wrong.getByRole('checkbox', { name: trouble('board-slid').sign }).check()
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(page.getByRole('heading', { name: salad.title, level: 1 })).toBeVisible()
+    expect(kitchen.backend.table('cook_logs')).toMatchObject([{ troubles: ['board-slid'] }])
+  })
+})
+
+test.describe('back after weeks away', () => {
+  test('the menu says welcome back, what is still the cook’s, and one easy way back in', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-11-10T18:00:00-06:00') })
+    await kitchen.open('./', { logs: [{ recipe: salad.id, rating: 2, cookedOn: '2026-10-01' }] })
+    const welcome = page.getByRole('region', { name: 'Welcome back' })
+    await expect(welcome).toContainText('It has been 5 weeks since your last cook.')
+    await expect(welcome).toContainText('Your 2 skills are still yours.')
+    await expect(welcome.getByRole('link', { name: salad.title })).toBeVisible()
+  })
+
+  test('says nothing after three weeks less a day', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-10-21T18:00:00-05:00') })
+    await kitchen.open('./', { logs: [{ recipe: salad.id, rating: 2, cookedOn: '2026-10-01' }] })
+    await expect(page.getByText('Cook this again').or(page.getByText('Cook this next'))).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Welcome back' })).toHaveCount(0)
+  })
+})

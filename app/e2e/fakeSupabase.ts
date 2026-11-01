@@ -43,16 +43,24 @@ const idCheck = (column: string) => (row: Row) => (typeof row[column] === 'strin
 
 // One entry per table in supabase/migrations, kept in step with them.
 const TABLES: Record<string, TableSpec> = {
-  // 00001, with update and delete from 00004
+  // 00001, with update and delete from 00004, and troubles from 00011
   cook_logs: {
-    columns: ['id', 'user_id', 'recipe_id', 'cooked_on', 'rating', 'notes', 'created_at'],
+    columns: ['id', 'user_id', 'recipe_id', 'cooked_on', 'rating', 'notes', 'troubles', 'created_at'],
     key: ['id'],
-    defaults: (now) => ({ id: crypto.randomUUID(), notes: '', created_at: now }),
-    updatable: ['cooked_on', 'rating', 'notes'],
+    defaults: (now) => ({ id: crypto.randomUUID(), notes: '', troubles: [], created_at: now }),
+    updatable: ['cooked_on', 'rating', 'notes', 'troubles'],
     deletable: true,
     check: (row) => {
       if (row.rating !== 1 && row.rating !== 2 && row.rating !== 3) return 'rating must be 1 to 3'
       if (typeof row.notes !== 'string' || row.notes.length > 2000) return 'notes must be at most 2000 characters'
+      // 00011: at most 5, no nulls, each a trouble id of at most 40 characters.
+      const troubles = row.troubles
+      if (!Array.isArray(troubles) || troubles.length > 5) {
+        return 'new row for relation "cook_logs" violates check constraint "cook_logs_troubles_count"'
+      }
+      if (!troubles.every((id) => typeof id === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) && id.length <= 40)) {
+        return 'new row for relation "cook_logs" violates check constraint "cook_logs_troubles_format"'
+      }
       if (
         typeof row.cooked_on !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}$/.test(row.cooked_on) ||
@@ -141,6 +149,8 @@ export interface SeedLog {
   readonly rating: Rating
   readonly cookedOn?: string
   readonly notes?: string
+  /** What went wrong, as the recipe's trouble ids (00011). */
+  readonly troubles?: readonly string[]
 }
 
 export interface Seed {
@@ -319,6 +329,7 @@ export class FakeSupabase {
         rating: log.rating,
         cooked_on: log.cookedOn ?? '2026-10-01',
         notes: log.notes ?? '',
+        troubles: [...(log.troubles ?? [])],
       })
     }
     for (const recipe_id of seed.plan ?? []) {

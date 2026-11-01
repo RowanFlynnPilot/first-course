@@ -200,7 +200,7 @@ test.describe('limits and the page itself', () => {
 
   test('notes stop at 2,000 characters, as the database does', async ({ page, kitchen }) => {
     await kitchen.open('#/cook/chopped-salad/log', FRESH)
-    await expect(page.getByLabel('Notes for next time')).toHaveAttribute('maxlength', '2000')
+    await expect(page.getByLabel('One thing to do differently next time')).toHaveAttribute('maxlength', '2000')
   })
 
   test('a recipe page with cooks links to them from the top', async ({ page, kitchen }) => {

@@ -4,6 +4,7 @@ import type { Bought, Groceries } from './freshness'
 import {
   cookable,
   lastNote,
+  lastTroubles,
   learnedTechniques,
   masteryLeft,
   missingTechniques,
@@ -15,6 +16,7 @@ import {
   readyToPlan,
   recipeState,
   rowNote,
+  skillRoad,
   teacherOf,
   whatTheRatingDecides,
   type CookLog,
@@ -24,7 +26,7 @@ import {
 let counter = 0
 function log(recipeId: string, rating: Rating, cookedOn = '2026-10-03'): CookLog {
   counter += 1
-  return { id: String(counter), recipeId, cookedOn, rating, notes: '' }
+  return { id: String(counter), recipeId, cookedOn, rating, notes: '', troubles: [] }
 }
 
 const eggs = recipeById('soft-scrambled-eggs')
@@ -279,3 +281,34 @@ describe('progress', () => {
     expect(() => (logs as CookLog[]).push(log(eggs.id, 2))).toThrow()
   })
 })
+
+describe('what the next cook learns from the last', () => {
+  const salad = recipeById('chopped-salad')
+  const cook = (cookedOn: string, rating: Rating, troubles: string[]): CookLog => ({ ...log(salad.id, rating, cookedOn), troubles })
+
+  it('shows the fixes for what went wrong last time, and only last time', () => {
+    expect(lastTroubles(salad, [])).toEqual([])
+    const wrong = cook('2026-10-01', 1, ['tasted-flat', 'board-slid'])
+    // In the recipe's order, as the recipe names them.
+    expect(lastTroubles(salad, [wrong]).map((trouble) => trouble.id)).toEqual(['board-slid', 'tasted-flat'])
+    // A cook that went well since has nothing to fix.
+    expect(lastTroubles(salad, [wrong, cook('2026-10-05', 3, [])])).toEqual([])
+    // The latest by the day it was cooked, not the order saved: a cook logged late for an earlier day does not count as last.
+    expect(lastTroubles(salad, [cook('2026-10-05', 2, ['too-sour']), cook('2026-10-02', 1, ['tasted-flat'])]).map((t) => t.id)).toEqual([
+      'too-sour',
+    ])
+  })
+
+  it('lists the road to a dish: each skill, the recipe that taught it, and the day of its first good cook', () => {
+    const burger = recipeById('double-smash-burger')
+    const path = pathTo(burger, []).map((recipe, index) => log(recipe.id, 2, `2026-09-${String(10 + index).padStart(2, '0')}`))
+    const road = skillRoad(burger, path)
+    expect(road.map((step) => step.technique)).toEqual([...burger.requires])
+    for (const step of road) expect(step.teacher.teaches).toContain(step.technique)
+    // A Rough cook teaches nothing, so it is not where a skill was learned.
+    const rough = log(road[0]!.teacher.id, 1, '2026-09-01')
+    expect(skillRoad(burger, [rough, ...path])[0]!.learnedOn).not.toBe('2026-09-01')
+    expect(() => skillRoad(burger, [])).toThrow('not learned yet')
+  })
+})
+

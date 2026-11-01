@@ -4,7 +4,7 @@ import { leftoversOf, loadEaten, makesRice, markEaten } from './leftovers'
 import { memoryStorage } from './memoryStorage'
 import type { CookLog } from './progress'
 
-const cook = (id: string, recipeId: string, cookedOn: string): CookLog => ({ id, recipeId, cookedOn, rating: 2, notes: '' })
+const cook = (id: string, recipeId: string, cookedOn: string): CookLog => ({ id, recipeId, cookedOn, rating: 2, notes: '', troubles: [] })
 
 describe('leftovers', () => {
   it('come from a recipe that makes more than two servings, from the day after, for 4 days', () => {

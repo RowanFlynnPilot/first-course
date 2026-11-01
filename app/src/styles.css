@@ -2123,3 +2123,71 @@ mark {
 .recipe-actions .link-button {
   justify-self: start;
 }
+
+/* ── What the log form asks besides the rating (components/CookFeedback.tsx) ── */
+
+/* "What Nailed it looks like": the recipe's cues, read before a rating is picked. Plain information: cobalt. */
+.cues {
+  padding: 0.875rem 1rem;
+  background: var(--plate);
+  border-left: 6px solid var(--rim);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+}
+
+.cues-title {
+  margin: 0 0 0.25rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.cues-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.cues-list li + li {
+  margin-top: 0.25rem;
+}
+
+/* "What went wrong?": the recipe's troubles to check off, none required. */
+.troubles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.troubles .check-label {
+  border-bottom: 1px solid var(--line);
+}
+
+/* "Last time: …": a fix from the last cook, on the step where it is decided. */
+.last-time {
+  margin: 0 0 1.25rem;
+  font-size: var(--large);
+}
+
+.last-time ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.last-time p {
+  margin: 0;
+}
+
+/* Back after weeks away: what is still the cook's, and one easy way back in. */
+.welcome-back p {
+  margin: 0;
+}
+
+.welcome-back p + p {
+  margin-top: 0.5rem;
+}
+
+/* The road to a dish of the usual, in its moment: each skill and the recipe that taught it. */
+.beat-road {
+  margin: 0.75rem auto;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}

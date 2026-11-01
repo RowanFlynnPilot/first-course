@@ -8,7 +8,7 @@ import type { CookLog, Rating } from './progress'
 let counter = 0
 function log(recipeId: string, rating: Rating, cookedOn = '2026-10-01'): CookLog {
   counter += 1
-  return { id: String(counter), recipeId, cookedOn, rating, notes: '' }
+  return { id: String(counter), recipeId, cookedOn, rating, notes: '', troubles: [] }
 }
 
 const FIRST_COURSE = RECIPES.filter((recipe) => recipe.tier === 1).map((recipe) => log(recipe.id, 2))

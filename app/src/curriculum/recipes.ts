@@ -85,6 +85,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Match acid with acid',
         why: 'A lemony dressing makes soft wines taste flat. A wine with as much acid as the dish stays fresh next to it.',
       },
+      nailedIt: [
+        'Every piece is about the same size, small enough for one bite.',
+        'The onion slices are thin enough to see light through.',
+        'Each bite tastes bright and salty, and nothing needs fixing.',
+      ],
+      troubles: [
+        { id: 'board-slid', sign: 'The board slid around', fix: 'Wet the paper towel, wring it out, and lay it flat under the whole board before you cut anything.', step: 1 },
+        { id: 'tomatoes-squashed', sign: 'The tomatoes squashed', fix: 'Start each cut with the knife tip and slide it forward. If it skates on the skin, the knife needs sharpening.', step: 4 },
+        { id: 'onion-too-strong', sign: 'The onion was thick and too strong', fix: 'Hold the onion quarter in the claw and slice it as thin as you can; thin slices taste milder.', step: 5 },
+        { id: 'tasted-flat', sign: 'It tasted flat', fix: 'Taste a piece after you toss it, and add salt a pinch at a time, tasting after each pinch.', step: 8 },
+        { id: 'too-sour', sign: 'It was too sour', fix: 'Add the extra lemon a little at a time. If it goes too far, toss in more vegetables and a drizzle of oil.', step: 8 },
+      ],
     },
   },
   {
@@ -146,6 +158,17 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Bubbles cut richness',
         why: 'Buttery eggs coat your mouth. Bubbles and acid clear it, which is why brunch runs on sparkling wine.',
       },
+      nailedIt: [
+        'The curds are soft and glossy, with no brown on them.',
+        'The butter foamed gently and never browned.',
+        'On the plate, the eggs still look a little wet.',
+      ],
+      troubles: [
+        { id: 'rubbery', sign: 'The eggs went rubbery and dry', fix: 'Turn off the burner and lift the pan off while the curds still look wet and glossy.', step: 5 },
+        { id: 'browned', sign: 'The eggs browned on the bottom', fix: 'Scrape the bottom nonstop, and lift the pan off with the oven mitt whenever curds form faster than you can stir.', step: 4 },
+        { id: 'butter-browned', sign: 'The butter browned before the eggs', fix: 'Wait for a gentle foam. If the butter sizzles loudly, lift the pan off the burner with the oven mitt for 20 seconds.', step: 3 },
+        { id: 'streaky', sign: 'There were streaks of white', fix: 'Beat the eggs with the fork until the color is even and no clear white is left.', step: 1 },
+      ],
     },
   },
   {
@@ -235,6 +258,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'What grows together goes together',
         why: 'A simple Italian dish built on oil and garlic wants a crisp, unoaked Italian white that will not bury it.',
       },
+      nailedIt: [
+        'The garlic is pale gold, never brown, and tastes sweet.',
+        'The sauce clings to the strands instead of pooling as oil.',
+        'The pasta bends, with a little bite left in the middle.',
+      ],
+      troubles: [
+        { id: 'garlic-burned', sign: 'The garlic went brown and bitter', fix: 'Start the garlic in cold oil on medium-low, stir it, and stop at pale gold. Dark garlic means starting over.', step: 5 },
+        { id: 'oily-not-saucy', sign: 'It was oily, not saucy', fix: 'Toss hard with the pasta water until the liquid turns cloudy and clings; add another splash if it looks dry.', step: 8 },
+        { id: 'no-pasta-water', sign: 'I drained away all the pasta water', fix: 'Dip the mug into the pot and fill it before the pasta goes anywhere near the colander.', step: 7 },
+        { id: 'pasta-mushy', sign: 'The pasta was soft and mushy', fix: 'Cook it 2 minutes less than the box says, and bite a strand at the timer: a thin white thread should show inside.', step: 4 },
+        { id: 'bland', sign: 'The pasta tasted bland', fix: 'Add the full 2 tablespoons of salt once the water is at a rolling boil. It should taste like mild seawater.', step: 3 },
+      ],
     },
   },
   {
@@ -294,6 +329,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'High acid and low tannin for rich, salty food',
         why: 'Melted cheese is fat and salt. A light, juicy red refreshes. A heavy, tannic red would turn harsh against it.',
       },
+      nailedIt: [
+        'Both sides are an even, deep golden brown to the edges.',
+        'The cheese is fully melted and stretches as you pull it apart.',
+        'The bread is crisp, with no burnt or pale patches.',
+      ],
+      troubles: [
+        { id: 'burned-outside', sign: 'Burnt outside, cheese not melted', fix: 'Keep the heat at medium-low and be patient. If it darkens before the timer, turn the heat down a notch.', step: 4 },
+        { id: 'pale-patches', sign: 'Pale patches on the bread', fix: 'Spread the softened butter all the way to the edges of each slice.', step: 2 },
+        { id: 'butter-tore-bread', sign: 'The butter tore the bread', fix: 'Let the butter sit out the full 20 minutes, so it spreads soft.', step: 1 },
+        { id: 'cheese-not-melted', sign: 'The cheese did not melt', fix: 'Keep the lid on for the whole second side, and slice the cheese thinner next time.', step: 5 },
+        { id: 'cheese-ran-out', sign: 'The cheese ran out when I cut it', fix: 'Let the sandwich rest the full minute on the board before you cut it.', step: 6 },
+      ],
     },
   },
   {
@@ -368,6 +415,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'A little sweetness for salty, savory food',
         why: 'Soy sauce is salt and umami, which make bone-dry wines taste bitter. A touch of sweetness with high acid balances it.',
       },
+      nailedIt: [
+        'The rice grains are tender and separate, not gummy.',
+        'No water is left in the pot, and nothing stuck to the bottom.',
+        'The egg whites are set, with brown, lacy, crisp edges.',
+      ],
+      troubles: [
+        { id: 'rice-gummy', sign: 'The rice was gummy', fix: 'Rinse the rice, swishing it with your hand, until the water runs mostly clear.', step: 1 },
+        { id: 'rice-hard', sign: 'The rice was hard in the middle', fix: 'Leave the lid on through the timer and the rest: every peek lets out the steam that cooks it.', step: 3 },
+        { id: 'rice-burned', sign: 'The rice burned on the bottom', fix: 'Turn the heat to its very lowest setting as soon as the lid goes on.', step: 3 },
+        { id: 'rice-wet', sign: 'The rice was wet at the bottom', fix: 'Let it rest the full 10 minutes with the lid on. If it is still wet, cover it for 5 minutes more.', step: 4 },
+        { id: 'egg-not-crisp', sign: 'The egg had no crispy edges', fix: 'Wait until the oil shimmers before the egg goes in, and leave it alone while it fries.', step: 5 },
+      ],
     },
   },
   {
@@ -444,6 +503,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Match weight with weight',
         why: 'Smoky sausage and roasted vegetables are medium-heavy food. A medium-bodied, fruity red stands up to them without taking over.',
       },
+      nailedIt: [
+        'The potatoes are browned on their cut sides and soft inside.',
+        'The broccoli and onion have dark, crisp edges.',
+        'Nothing is soggy, and no liquid pools on the pan.',
+      ],
+      troubles: [
+        { id: 'vegetables-steamed', sign: 'The vegetables steamed and went soft', fix: 'Spread everything out to the edges of the pan, in one layer, with room around each piece.', step: 6 },
+        { id: 'potatoes-pale', sign: 'The potatoes were pale', fix: 'Turn every potato cut side down on the pan; that face on the hot metal is what browns.', step: 2 },
+        { id: 'nothing-browned', sign: 'Nothing browned at all', fix: 'Wait until the oven has fully preheated before the pan goes in.', step: 3 },
+        { id: 'potatoes-hard', sign: 'The potatoes were still hard', fix: 'If a potato is still firm at the timer, slide the pan back in for up to 5 minutes, then check again.', step: 7 },
+        { id: 'uneven-pieces', sign: 'Some pieces burned, others stayed hard', fix: 'Cut the broccoli and pepper about the size of a potato half, so everything cooks at the same rate.', step: 4 },
+      ],
     },
   },
 
@@ -552,6 +623,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Tomato sauce needs a high-acid wine',
         why: 'Tomatoes are sharp. A soft, low-acid red tastes flabby and dull beside them. Sangiovese, the grape of Chianti, has the bright acid to keep up.',
       },
+      nailedIt: [
+        'The onion melted into the sauce: soft, sweet, and never brown.',
+        'A spoon dragged across the bottom leaves a trail for a moment.',
+        'The sauce coats every strand, and nothing pools in the bowl.',
+      ],
+      troubles: [
+        { id: 'onion-browned', sign: 'The onion browned', fix: 'Keep the onion at medium, stir it every minute, and turn the heat down at the first sign of brown.', step: 3 },
+        { id: 'onion-crunchy', sign: 'The onion was still crunchy', fix: 'Chop the onion as small as a pea; big pieces stay crunchy however long they cook.', step: 2 },
+        { id: 'sauce-watery', sign: 'The sauce was thin and watery', fix: 'Keep simmering until the spoon leaves a trail on the bottom, even if that takes longer than the timer.', step: 6 },
+        { id: 'sauce-scorched', sign: 'The sauce stuck and scorched', fix: 'Hold it at a slow bubble, not a boil, and scrape the bottom every time you stir.', step: 6 },
+        { id: 'too-sharp', sign: 'It tasted sharp and sour', fix: 'Toss the pasta with all the butter as well as the sauce; butter softens the tomato’s sharp edge.', step: 10 },
+      ],
     },
   },
   {
@@ -640,6 +723,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Pair with the sauce, not the pasta',
         why: 'Pasta itself tastes of little; the butter and lemon are what the wine meets. Chablis has the body for the butter and the acid for the lemon.',
       },
+      nailedIt: [
+        'The sauce is creamy and glossy, and clings to every strand.',
+        'No butter pools on the plate.',
+        'It smells of lemon and tastes bright, never bitter.',
+      ],
+      troubles: [
+        { id: 'greasy', sign: 'The sauce split and looked greasy', fix: 'Toss nonstop. If butter pools, add a splash of pasta water and toss hard until it turns creamy again.', step: 7 },
+        { id: 'cheese-clumped', sign: 'The cheese went into clumps', fix: 'Turn off the burner and move the pan off it before the cheese goes in, a handful at a time.', step: 8 },
+        { id: 'bitter', sign: 'It tasted bitter', fix: 'Grate only the yellow skin, turning the lemon as you go, and stop as soon as you see white.', step: 1 },
+        { id: 'too-thick', sign: 'The sauce went thick and pasty', fix: 'Loosen it with a splash of pasta water and toss again, until it flows like heavy cream.', step: 8 },
+        { id: 'watery', sign: 'The sauce stayed thin and watery', fix: 'Boil the pasta in only 3 quarts of water, so its starch is strong enough to hold the sauce together.', step: 3 },
+      ],
     },
   },
   {
@@ -753,6 +848,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Pair with the cooking method, not just the meat',
         why: 'Chicken itself is mild; searing is what gives it the deep, toasty flavors that a delicate white can miss. Pinot Noir is light, with soft tannin and bright fruit, so it meets the crust without burying the meat.',
       },
+      nailedIt: [
+        'The smooth side has a deep golden-brown crust all over.',
+        'The thighs let go of the pan on their own, with no tugging.',
+        'The thickest thigh read at least 165°F, and it is still juicy.',
+      ],
+      troubles: [
+        { id: 'stuck-and-tore', sign: 'The chicken stuck and tore', fix: 'Leave it alone until it lets go of the pan on its own. If it tugs, give it another minute.', step: 7 },
+        { id: 'pale-not-brown', sign: 'The chicken was pale, not brown', fix: 'Pat both sides of each thigh very dry with the paper towels; a wet surface steams instead of browning.', step: 4 },
+        { id: 'gray-and-steamed', sign: 'The chicken steamed and went gray', fix: 'Cook only 3 thighs at a time, with space between them, in oil that already shimmers.', step: 6 },
+        { id: 'undercooked', sign: 'The chicken was undercooked inside', fix: 'Cook it longer, checking every 2 minutes in the thickest part, tip off the pan, until it reads at least 165°F.', step: 9 },
+        { id: 'smoky', sign: 'The kitchen filled with smoke', fix: 'Turn on the stove fan before the pan heats, and turn the heat to medium if the oil smokes heavily.', step: 5 },
+      ],
     },
   },
   {
@@ -841,6 +948,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Aromatic food, aromatic wine',
         why: 'Sesame, scallion, and soy are strong smells. A fragrant, fuller white holds its own beside them, where a neutral one would vanish.',
       },
+      nailedIt: [
+        'The grains are separate, and a few are toasted and crisp.',
+        'You heard a steady crackle the whole time the rice fried.',
+        'The eggs are soft, tender pieces, never rubbery.',
+      ],
+      troubles: [
+        { id: 'mushy', sign: 'The rice was mushy and clumpy', fix: 'Chill the rice the full 30 minutes, spread thin, or cook it the day before and start at step 3.', step: 2 },
+        { id: 'stuck', sign: 'The rice stuck to the pan', fix: 'Keep the heat at high, or medium-high for nonstick, and turn the rice every minute so it toasts, not sticks.', step: 6 },
+        { id: 'eggs-rubbery', sign: 'The eggs were rubbery', fix: 'Scrape the eggs out while they still look a little wet; they finish cooking at the end.', step: 4 },
+        { id: 'garlic-burned', sign: 'The garlic burned', fix: 'Stir the garlic for only 30 seconds, until it smells fragrant, and add the rice right after.', step: 5 },
+        { id: 'bland', sign: 'It tasted bland', fix: 'Taste at the end, and add soy sauce a few drops at a time until it tastes seasoned.', step: 8 },
+      ],
     },
   },
   {
@@ -936,6 +1055,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Sweet flavors want a touch of sweetness in the glass',
         why: 'Slow-cooked onions taste sweet, and sweet food makes a bone-dry wine taste thin and sour. A Vouvray with a little sweetness keeps up, and its acid cuts the melted cheese.',
       },
+      nailedIt: [
+        'The onions are deep amber brown and soft as jam.',
+        'They taste sweet and savory, with no black or bitter bits.',
+        'The bread is deep golden, and the cheese has melted through.',
+      ],
+      troubles: [
+        { id: 'onions-burned', sign: 'The onions burned at the edges', fix: 'Keep the heat at medium-low, and whenever a brown film builds, add 2 tablespoons of water and scrape it loose.', step: 4 },
+        { id: 'onions-pale', sign: 'The onions never got brown', fix: 'Give them the full 30 to 40 minutes; they only brown once their water is gone.', step: 4 },
+        { id: 'onions-mushy', sign: 'The onions turned to mush', fix: 'Slice from the root end to the tip, about as thin as a coin, so the slices hold their shape.', step: 1 },
+        { id: 'bread-burned', sign: 'Bread burned, cheese still cold', fix: 'Keep the heat at medium-low and lift a corner at the timer; the warm skillet browns faster.', step: 8 },
+        { id: 'onions-slid-out', sign: 'The onions slid out of the sandwich', fix: 'Put cheese on both sides of the onions, so it glues them in.', step: 7 },
+      ],
     },
   },
   {
@@ -1033,6 +1164,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Echo a flavor in the dish',
         why: 'Grüner Veltliner has a peppery, earthy note of its own, so it echoes the cumin instead of fighting it, and its acid lifts the creamy lentils.',
       },
+      nailedIt: [
+        'The cumin seeds sizzled, darkened a shade, and smelled toasty.',
+        'The lentils have fallen apart into a thick, creamy soup.',
+        'It tastes bright and warm, with nothing bitter or raw.',
+      ],
+      troubles: [
+        { id: 'seeds-burned', sign: 'The cumin seeds burned and went bitter', fix: 'Watch the seeds: 20 to 30 seconds is enough. Then pour the tadka into the dal right away.', step: 8 },
+        { id: 'seeds-no-sizzle', sign: 'The seeds never sizzled', fix: 'Wait until the butter foams before the seeds go in.', step: 8 },
+        { id: 'dal-stuck', sign: 'The dal got thick and stuck', fix: 'Stir every 5 minutes, scraping the bottom, and add ¼ cup of water if it gets thicker than oatmeal.', step: 6 },
+        { id: 'lentils-whole', sign: 'The lentils stayed whole', fix: 'Keep it simmering with the lid slightly open until they collapse, even past the timer.', step: 6 },
+        { id: 'flat', sign: 'It tasted flat', fix: 'Squeeze in the lemon, then taste, adding lemon or a pinch of salt until it tastes bright.', step: 9 },
+      ],
     },
   },
 
@@ -1143,6 +1286,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Crisp food, crisp wine',
         why: 'Fries are salt, fat, and crunch, and aioli adds more fat. Acid and bubbles scrub the fat off your tongue, so every fry tastes like the first.',
       },
+      nailedIt: [
+        'The aioli is thick and pale, and holds its shape on a fry.',
+        'The fries are deep golden and crisp outside, fluffy inside.',
+        'The fries sizzled the moment they hit the hot pan.',
+      ],
+      troubles: [
+        { id: 'aioli-split', sign: 'The aioli split into a greasy puddle', fix: 'Add the oil a few drops at a time until the sauce thickens, then only in a thread as thin as string.', step: 9 },
+        { id: 'bowl-spun', sign: 'The bowl spun while I whisked', fix: 'Set the bowl in a ring of damp, twisted towel, so one hand can whisk while the other pours.', step: 7 },
+        { id: 'fries-soggy', sign: 'The fries were soggy', fix: 'Dry the soaked fries very well in a clean towel; any water left on them turns to steam.', step: 4 },
+        { id: 'fries-stuck', sign: 'The fries stuck to the pan', fix: 'Heat the pan in the oven from the start, so the fries sizzle the moment they land.', step: 1 },
+        { id: 'fries-pale', sign: 'The fries came out pale', fix: 'Check them at the timer and give them up to 5 more minutes, until they are deep golden.', step: 11 },
+      ],
     },
   },
 
@@ -1283,6 +1438,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Match the loudest flavor on the plate',
         why: 'The lemon is louder than the chicken. Albariño tastes of citrus and has the acid to stand next to a lemon sauce without tasting flat.',
       },
+      nailedIt: [
+        'The brown bits on the pan were brown, never black.',
+        'The sauce is glossy and coats the back of a spoon.',
+        'It tastes of lemon and chicken, rich but not greasy.',
+      ],
+      troubles: [
+        { id: 'fond-burned', sign: 'The brown bits burned black', fix: 'Turn the heat to low whenever the pan sits empty, and to medium if the oil smokes hard.', step: 10 },
+        { id: 'sauce-greasy', sign: 'The sauce was greasy', fix: 'Move the pan off the burner with an oven mitt before the butter, and swirl in one cold piece at a time.', step: 15 },
+        { id: 'sauce-thin', sign: 'The sauce was thin and watery', fix: 'Let the broth bubble hard until it has cooked down to about half before the lemon goes in.', step: 14 },
+        { id: 'no-brown-bits', sign: 'There were hardly any brown bits', fix: 'Sear in a stainless steel or cast-iron skillet; a nonstick pan barely makes any.', step: 7 },
+        { id: 'chicken-stuck', sign: 'The chicken stuck and tore', fix: 'Leave each thigh alone until the underside is deep brown and lets go of the pan easily.', step: 8 },
+      ],
     },
   },
   {
@@ -1383,6 +1550,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Char and fat want ripe fruit',
         why: 'Crust, beef fat, and sweet ketchup are loud flavors. A ripe, jammy Zinfandel matches the char and the sweetness, where a delicate wine would disappear.',
       },
+      nailedIt: [
+        'The edges are deep brown and lacy, and crisp when you bite.',
+        'The crust came up with the patty when you scraped and flipped.',
+        'The cheese melted over the patty in about a minute.',
+      ],
+      troubles: [
+        { id: 'crust-stuck', sign: 'The crust stuck to the pan', fix: 'Scrape hard with the spatula flat against the pan, so the crust lifts with the meat.', step: 7 },
+        { id: 'no-crust', sign: 'No crust, just gray meat', fix: 'Heat the skillet on high until a drop of water skitters across it and vanishes in a second.', step: 4 },
+        { id: 'thick-patty', sign: 'The patty was thick and dense', fix: 'Smash hard in the first 30 seconds, to about 5 inches across, and never press again.', step: 5 },
+        { id: 'beef-stuck-to-spatula', sign: 'The beef stuck to the spatula', fix: 'Lay a parchment square on each ball before you press down with the spatula.', step: 5 },
+        { id: 'too-smoky', sign: 'The kitchen filled with smoke', fix: 'For the second batch, turn the heat to medium-high if the pan is smoking hard.', step: 9 },
+      ],
     },
   },
   {
@@ -1518,6 +1697,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Fat softens a firm red',
         why: 'A sturdy red can feel rough on its own. Beef fat smooths out its grip, so it tastes better with this sauce than without it.',
       },
+      nailedIt: [
+        'The beef has deep brown, crusty bits, not gray crumbles.',
+        'The tomato paste turned from bright red to brick red.',
+        'The sauce coats a spoon and tastes deep and meaty.',
+      ],
+      troubles: [
+        { id: 'beef-gray', sign: 'The beef was gray, not brown', fix: 'Press it flat and leave it alone until the underside is deep brown, even if liquid pools first.', step: 3 },
+        { id: 'sauce-scorched', sign: 'The sauce stuck and scorched', fix: 'Keep it at a slow bubble on low, and scrape the bottom of the saucepan every time you stir.', step: 10 },
+        { id: 'greasy', sign: 'The sauce was greasy', fix: 'Spoon off all but about 2 tablespoons of the fat before the onion goes in.', step: 6 },
+        { id: 'paste-burned', sign: 'The tomato paste burned', fix: 'Stir the paste nonstop, and stop as soon as it turns brick red, 1 to 2 minutes.', step: 8 },
+        { id: 'sauce-thin', sign: 'The sauce was thin', fix: 'Simmer it until it coats a spoon, even past the timer, stirring every 5 minutes.', step: 10 },
+      ],
     },
   },
   {
@@ -1644,6 +1835,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Rosé fits food that sits between red and white',
         why: 'A dark, savory sauce on white meat is halfway between a red wine dish and a white one. A dry rosé has a red’s fruit and a white’s freshness, so it fits both sides.',
       },
+      nailedIt: [
+        'The sauce turned thick and glossy within a minute of bubbling.',
+        'The broccoli is bright green and just tender.',
+        'The chicken is browned, never gray, and the sauce clings to it.',
+      ],
+      troubles: [
+        { id: 'sauce-lumpy', sign: 'The sauce had lumps', fix: 'Stir the cornstarch into the cold sauce until no lumps are left before it goes near the pan.', step: 2 },
+        { id: 'sauce-thin', sign: 'The sauce stayed thin', fix: 'Stir the sauce again right before you pour, since the cornstarch sinks, and let it come to a bubble.', step: 12 },
+        { id: 'chicken-gray', sign: 'The chicken steamed and went gray', fix: 'Cook it in two batches in shimmering oil, and leave it 2 minutes before you stir.', step: 8 },
+        { id: 'broccoli-hard', sign: 'The broccoli stems were hard', fix: 'Put the lid on as soon as the water goes in, and keep it on for the full 2 minutes of steam.', step: 6 },
+        { id: 'too-salty', sign: 'It tasted too salty', fix: 'Taste a piece before you add any soy sauce at the end; the sauce is salty already.', step: 13 },
+      ],
     },
   },
   {
@@ -1746,6 +1949,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Spice wants fruit, not oak or tannin',
         why: 'Warm spices and chili make oaky, tannic wines taste bitter and hot. A juicy, fragrant Gewürztraminer with a touch of sweetness cools them down instead.',
       },
+      nailedIt: [
+        'The masala turned deep brick red, with oil shining at its edges.',
+        'The sauce is thick enough to cling to the chickpeas.',
+        'It tastes rich and rounded, never sharp or raw.',
+      ],
+      troubles: [
+        { id: 'sharp-and-thin', sign: 'The curry tasted sharp and thin', fix: 'Keep cooking the tomatoes until they are a thick brick-red paste with oil at the edges, even past 10 minutes.', step: 6 },
+        { id: 'spices-burned', sign: 'The ground spices burned', fix: 'Give the ground spices only 30 seconds, and add a tablespoon of water if they darken fast.', step: 5 },
+        { id: 'onion-pale', sign: 'The onion stayed pale', fix: 'Give the onion the full 10 to 12 minutes, until it is golden brown at the edges.', step: 3 },
+        { id: 'seeds-no-sizzle', sign: 'The cumin seeds never sizzled', fix: 'Test the oil with one seed, and add the rest only once it sizzles.', step: 2 },
+        { id: 'sauce-watery', sign: 'The sauce was watery', fix: 'Mash a spoonful of chickpeas against the side of the pot at the first stir; they thicken the sauce.', step: 8 },
+      ],
     },
   },
   {
@@ -1889,6 +2104,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Bubbles and acid cut melted cheese',
         why: 'Lambrusco is a red that sparkles, from Emilia-Romagna, the home of parmesan. Served cold, its bubbles and acid cut through melted cheese, and its fruit meets the tomato.',
       },
+      nailedIt: [
+        'The crust is thick and airy, with big holes inside.',
+        'The bottom is deep golden and crisp when you lift an edge.',
+        'The cheese at the edges fried into a crisp, lacy rim.',
+      ],
+      troubles: [
+        { id: 'dough-flat', sign: 'The dough did not rise', fix: 'Check the water with the thermometer: 100 to 110°F. Hotter kills the yeast, and colder slows it down.', step: 3 },
+        { id: 'crust-dense', sign: 'The crust was dense and tough', fix: 'Spoon the flour into the cup and sweep it level; scooping from the bag packs in too much.', step: 1 },
+        { id: 'middle-soggy', sign: 'The middle was soggy', fix: 'Simmer the sauce until a spoon leaves a path that stays open for a second.', step: 11 },
+        { id: 'bottom-pale', sign: 'The bottom was pale and soft', fix: 'Lift an edge after baking. If it is pale, set the skillet over a medium burner and check every 30 seconds.', step: 17 },
+        { id: 'dough-sprang-back', sign: 'The dough would not reach the edges', fix: 'Press it out with oiled fingertips after the first rise. If it springs back, cover it for 5 minutes and press again.', step: 12 },
+      ],
     },
   },
   {
@@ -2009,6 +2236,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Acid cuts oil',
         why: 'Frying leaves a film of oil on your tongue. A crisp, light Soave rinses it away between bites, and its faint almond note suits the toasted crumbs.',
       },
+      nailedIt: [
+        'The crust is deep golden and crisp, and stays on when you cut.',
+        'The cutlet is even and thin, and juicy right to the edges.',
+        'The bottom stayed crisp on the rack.',
+      ],
+      troubles: [
+        { id: 'greasy', sign: 'The crust was greasy', fix: 'Test the oil with a cutlet corner before every batch; it should sizzle hard at once.', step: 7 },
+        { id: 'breading-fell-off', sign: 'The breading fell off', fix: 'Flour first and shake off the extra, then egg, then press the crumbs on firmly on both sides.', step: 5 },
+        { id: 'dark-but-underdone', sign: 'Dark outside, under 165°F inside', fix: 'Pound each piece to an even ¼ inch, so it reaches 165°F inside before the crust gets too dark.', step: 4 },
+        { id: 'soggy-bottom', sign: 'The bottom went soft', fix: 'Lay the cutlets on the wire rack, never a plate, so air gets under the crust.', step: 11 },
+        { id: 'oil-cooled', sign: 'The oil stopped sizzling', fix: 'Fry only 2 cutlets at a time, so the oil stays hot.', step: 8 },
+      ],
     },
   },
   {
@@ -2150,6 +2389,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'With spice, serve a light red a little cool',
         why: 'Charred chicken can take a red, but spice makes a warm, heavy red taste hot and bitter. A light, cherry-fruited Valpolicella with 20 minutes in the fridge stays fresh next to the heat.',
       },
+      nailedIt: [
+        'The tops are browned, with blackened spots here and there.',
+        'The chicken is juicy and seasoned all the way through.',
+        'The raita is cool and thick, never watery.',
+      ],
+      troubles: [
+        { id: 'no-char', sign: 'No charred spots, just pale', fix: 'Let the thick extra marinade drip back before each thigh goes on the rack; a thin coat chars.', step: 10 },
+        { id: 'blackened', sign: 'Blackened all over', fix: 'Watch through the oven door, and move the rack down one level if they blacken in under 5 minutes.', step: 11 },
+        { id: 'bland', sign: 'The chicken tasted bland', fix: 'Taste the marinade before the chicken goes in. It should taste a little too strong on its own.', step: 4 },
+        { id: 'marinade-curdled', sign: 'The marinade looked curdled', fix: 'Scrape in the spiced oil only once it has cooled the full 5 minutes; hot oil curdles yogurt.', step: 4 },
+        { id: 'raita-watery', sign: 'The raita was watery', fix: 'Squeeze the grated cucumber hard in your fist over the sink before it goes into the yogurt.', step: 7 },
+      ],
     },
   },
 
@@ -2264,6 +2515,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'A rich dish can take a rich white, if it has acid',
         why: 'Egg yolk, cheese, and pork fat need a white with some body, or the wine tastes thin. Verdicchio is full and nutty but still crisp, so it matches the richness and cuts it at the same time.',
       },
+      nailedIt: [
+        'The sauce is smooth and creamy, with no curds of egg.',
+        'It flows like heavy cream and clings to every strand.',
+        'The bacon is crisp at the edges.',
+      ],
+      troubles: [
+        { id: 'scrambled', sign: 'The eggs scrambled into curds', fix: 'Slide the skillet onto a cool burner before the pasta goes in; the pan should be warm, not hot.', step: 9 },
+        { id: 'too-thin', sign: 'The sauce stayed thin and runny', fix: 'Toss for the full 2 minutes first, then warm it in 10-second bursts over low, lifting it off with an oven mitt.', step: 11 },
+        { id: 'pasty', sign: 'The sauce turned thick and pasty', fix: 'Keep the mug of pasta water close, and add a splash whenever it looks tight.', step: 10 },
+        { id: 'bacon-flabby', sign: 'The bacon was chewy and flabby', fix: 'Start the bacon in a cold pan over medium and give it the full 8 to 10 minutes to crisp.', step: 5 },
+        { id: 'too-salty', sign: 'It tasted too salty', fix: 'Taste before you add any salt; the bacon, the cheese, and the pasta water are all salty already.', step: 12 },
+      ],
     },
   },
   {
@@ -2392,6 +2655,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Chili heat wants low alcohol',
         why: 'Alcohol makes chili taste hotter, and chili makes alcohol taste hotter. Vinho Verde is light, low in alcohol, and a little fizzy, so it cools the curry instead of fanning it.',
       },
+      nailedIt: [
+        'No one taste sticks out: salty, sweet, sour, and hot all balance.',
+        'The sauce is smooth, never grainy or split.',
+        'The broccoli stems give to a fork with a little push.',
+      ],
+      troubles: [
+        { id: 'too-spicy', sign: 'It was too spicy to eat', fix: 'Taste a tiny dot of the paste first, and use 2 tablespoons instead of 3 if it burns your mouth.', step: 6 },
+        { id: 'paste-raw', sign: 'It tasted raw and harsh', fix: 'Fry the paste in the oil, stirring nonstop, until it smells strong and darkens a little.', step: 6 },
+        { id: 'grainy', sign: 'The sauce went grainy', fix: 'Keep it at a gentle simmer on medium-low once it bubbles; a hard boil splits coconut milk.', step: 9 },
+        { id: 'flat', sign: 'It tasted flat', fix: 'Add fish sauce a teaspoon at a time, tasting after each, until no one taste sticks out.', step: 13 },
+        { id: 'too-salty', sign: 'It tasted too salty', fix: 'Add the fish sauce a little at a time. If it goes too far, soften it with sugar or lime.', step: 13 },
+      ],
     },
   },
   {
@@ -2532,6 +2807,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Umami makes tannin taste harsher',
         why: 'Soy and oyster sauce are full of umami, the savory taste, and umami makes a grippy, tannic red taste bitter. Merlot is soft and plummy, so it stays smooth and its fruit meets the sweetness in the sauce.',
       },
+      nailedIt: [
+        'The beef is tender and silky, never chewy.',
+        'Each slice is thin and cut across the grain.',
+        'The sauce is thick and glossy, and coats every slice.',
+      ],
+      troubles: [
+        { id: 'chewy', sign: 'The beef was chewy', fix: 'Turn each strip so the lines run left to right, and slice across them, about ¼ inch thin.', step: 7 },
+        { id: 'slices-thick', sign: 'I could not slice it thin', fix: 'Give the steak the full 20 minutes in the freezer, so it is firm when you slice it.', step: 1 },
+        { id: 'beef-gray', sign: 'The beef steamed and went gray', fix: 'Cook it in two batches in shimmering oil, and leave it a full minute before you stir.', step: 11 },
+        { id: 'slices-clumped', sign: 'The slices cooked in clumps', fix: 'Spread the slices into one layer as soon as they go in, breaking up any clumps with the spatula.', step: 11 },
+        { id: 'sauce-lumpy', sign: 'The sauce had lumps', fix: 'Stir the sauce again right before you pour; the cornstarch sinks to the bottom of the bowl.', step: 15 },
+      ],
     },
   },
   // ───────────────────────── The usual ─────────────────────────
@@ -2721,6 +3008,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Pair with the toppings, not just the meat',
         why: 'Caramelized onions and a sweet, tangy sauce push a burger toward ripe fruit. Malbec is plush and dark-fruited, with the body for two patties and soft enough tannin for the cheese.',
       },
+      nailedIt: [
+        'The patties have deep brown, lacy edges that crunch.',
+        'Onions, fries, and burgers were all ready at the same time.',
+        'The burger sauce is creamy, tangy, and a little sweet.',
+      ],
+      troubles: [
+        { id: 'onions-not-ready', sign: 'The onions were not ready in time', fix: 'Start the onions first and stir them between every other job; they need about 45 minutes in all.', step: 3 },
+        { id: 'sauce-split', sign: 'The sauce split and went greasy', fix: 'Add the oil a few drops at a time until it thickens, then pour only a thread as thin as string.', step: 10 },
+        { id: 'fries-soggy', sign: 'The fries were soggy', fix: 'Dry the soaked fries very well in a clean towel before they go in the oil.', step: 6 },
+        { id: 'crust-stuck', sign: 'The crust stuck to the pan', fix: 'Scrape hard with the spatula flat against the pan, so the crust comes up with the meat.', step: 21 },
+        { id: 'fries-cold', sign: 'The fries went cold', fix: 'Turn off the oven but leave the fries inside with the door shut until the burgers are built.', step: 16 },
+      ],
     },
   },
   {
@@ -2868,6 +3167,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Salt makes a sharp wine taste rounder',
         why: 'Salty, fried food softens a very crisp wine, so you can pour one that would taste sharp on its own. Picpoul is bright and lemony; next to pickles and spicy mayo it tastes round and fresh.',
       },
+      nailedIt: [
+        'The crust is deep golden and crunchy, right to the edges.',
+        'The chicken is juicy, and the bun stayed crisp under it.',
+        'The spicy mayo is thick enough to stay put on the bun.',
+      ],
+      troubles: [
+        { id: 'mayo-split', sign: 'The mayo split into a greasy puddle', fix: 'Add the oil a few drops at a time until it thickens, then pour only a thread as thin as string.', step: 3 },
+        { id: 'greasy-crust', sign: 'The crust was greasy', fix: 'Test the oil with a cutlet corner before each batch; it should sizzle hard at once.', step: 10 },
+        { id: 'dark-but-underdone', sign: 'Dark outside, under 165°F inside', fix: 'Pound each piece to an even ½ inch, so it reaches 165°F inside before the crust gets too dark.', step: 7 },
+        { id: 'soggy-bun', sign: 'The bun went soggy', fix: 'Toast the cut sides in butter until golden before the cutlet goes on.', step: 4 },
+        { id: 'breading-fell-off', sign: 'The breading fell off', fix: 'Flour first and shake off the extra, then egg, then press the panko on firmly on both sides.', step: 8 },
+      ],
     },
   },
   {
@@ -3025,6 +3336,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Tomato does not require a red',
         why: 'Fresh mozzarella and basil are light and milky. Falanghina, a crisp white from near Naples, has the acid for the tomato without a red’s tannin to fight the cheese.',
       },
+      nailedIt: [
+        'The rim is puffed, with browned and blistered spots.',
+        'A slice holds up when you lift it, with no soggy middle.',
+        'The mozzarella melted into creamy pools, not a watery puddle.',
+      ],
+      troubles: [
+        { id: 'soggy-middle', sign: 'The middle was soggy', fix: 'Keep the toppings light: about a third of the sauce and half the cheeses on each pizza.', step: 15 },
+        { id: 'watery-cheese', sign: 'The cheese made a watery puddle', fix: 'Tear the mozzarella small and pat it dry on paper towels before it goes on.', step: 11 },
+        { id: 'dough-tore', sign: 'The dough tore when I stretched it', fix: 'Knead until the dough is smooth and a dent fills back in slowly; under-kneaded dough tears.', step: 6 },
+        { id: 'pale-crust', sign: 'The crust was pale and soft', fix: 'Give the oven, with the pan inside, the full 45 minutes to heat before the first pizza goes in.', step: 12 },
+        { id: 'stuck-to-board', sign: 'The pizza would not slide off', fix: 'Build the pizza on the parchment, so the paper slides onto the pan with it.', step: 15 },
+      ],
     },
   },
   {
@@ -3187,6 +3510,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Cream wants acid more than tannin',
         why: 'Ragù ends with cream, and cream turns tannin chalky and heavy. Barbera has bright acid and little tannin, so it cuts the richness of the beef, bacon, and cream. The weeknight meat sauce, with no cream, could take a firmer red.',
       },
+      nailedIt: [
+        'The ragù is thick and silky, and the beef is tender.',
+        'It coats each ribbon of pasta instead of sitting in a heap.',
+        'Nothing scorched on the bottom of the saucepan.',
+      ],
+      troubles: [
+        { id: 'scorched', sign: 'The bottom scorched', fix: 'Keep it at a lazy bubble on the lowest setting, and scrape the bottom every 15 minutes.', step: 13 },
+        { id: 'too-dry', sign: 'The ragù went thick and dry', fix: 'Stir in ¼ cup of water whenever it gets thicker than oatmeal.', step: 13 },
+        { id: 'beef-gray', sign: 'The beef was gray, not brown', fix: 'Leave the pressed-out beef alone until the underside is deep brown before you break it up.', step: 6 },
+        { id: 'greasy', sign: 'The ragù was greasy', fix: 'Spoon off all but about 2 tablespoons of the fat before the vegetables go in.', step: 8 },
+        { id: 'pasta-dry', sign: 'The pasta was dry, not glossy', fix: 'Toss it with the butter and a splash of pasta water until every ribbon is glossy.', step: 18 },
+      ],
     },
   },
   {
@@ -3309,6 +3644,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'Oak clashes with fish sauce and lime',
         why: 'Oaky wines turn bitter next to fish sauce and sour next to lime. A dry, unoaked Australian Riesling smells of lime itself and has the acid to stand up to the tamarind.',
       },
+      nailedIt: [
+        'The noodles are soft and chewy, never mushy or hard inside.',
+        'It tastes sour, salty, and sweet, with no one taste on top.',
+        'The bean sprouts are just wilted and still crunchy.',
+      ],
+      troubles: [
+        { id: 'noodles-mushy', sign: 'The noodles were mushy', fix: 'Drain them as soon as they bend easily but still feel firm; they finish softening in the sauce.', step: 6 },
+        { id: 'noodles-hard', sign: 'The noodles were hard in the middle', fix: 'Keep tossing in the sauce until they soak it up, adding 2 tablespoons of water if they are still hard.', step: 10 },
+        { id: 'noodles-broke', sign: 'The noodles broke into bits', fix: 'Lift and turn the noodles with the tongs instead of stirring them.', step: 9 },
+        { id: 'too-sour', sign: 'It tasted too sour', fix: 'Taste the sauce before you cook. If it puckers, stir in a pinch more sugar.', step: 2 },
+        { id: 'chicken-gray', sign: 'The chicken steamed and went gray', fix: 'Spread it in one layer in shimmering oil, and leave it 2 minutes before you stir.', step: 7 },
+      ],
     },
   },
   {
@@ -3447,6 +3794,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'A busy dish wants a simple wine',
         why: 'General Tso’s is sweet, sour, salty, hot, and fried all at once. A complicated wine gets lost in all that. A simple, juicy Chenin Blanc with a touch of sweetness just refreshes.',
       },
+      nailedIt: [
+        'The crust stays crisp under the glossy, sticky sauce.',
+        'The sauce is sweet, sour, and salty, and thick enough to coat.',
+        'The chicken is juicy inside its golden crust.',
+      ],
+      troubles: [
+        { id: 'soggy', sign: 'The crust went soggy in the sauce', fix: 'Fold the chicken into the sauce at the very end, for about 30 seconds, and serve it right away.', step: 13 },
+        { id: 'greasy', sign: 'The coating was greasy', fix: 'Test the oil with one piece before each batch; it should sizzle hard at once.', step: 7 },
+        { id: 'coating-patchy', sign: 'The coating came off in patches', fix: 'Press the coating on all over in the shallow dish, then shake off the extra.', step: 5 },
+        { id: 'sauce-lumpy', sign: 'The sauce had lumps', fix: 'Stir the sauce again right before you pour; the cornstarch sinks to the bottom of the bowl.', step: 12 },
+        { id: 'garlic-burned', sign: 'The garlic burned', fix: 'Stir the garlic and ginger for only 30 seconds over medium, then pour in the sauce.', step: 12 },
+      ],
     },
   },
   {
@@ -3620,6 +3979,18 @@ export const RECIPES: readonly Recipe[] = [
         principle: 'A touch of sweetness tames chili heat',
         why: 'Tikka masala is creamy and gently hot. A little sweetness softens the chili, Riesling’s low alcohol keeps the heat from flaring, and its acid cuts through the cream.',
       },
+      nailedIt: [
+        'The chicken has charred spots and is juicy inside.',
+        'The sauce is smooth, creamy, and a mellow orange.',
+        'It tastes rich and rounded, with no raw tomato edge.',
+      ],
+      troubles: [
+        { id: 'sauce-sharp', sign: 'The sauce tasted sharp', fix: 'Cook the tomatoes until they are a thick brick-red paste with oil pooling at its edges.', step: 10 },
+        { id: 'spices-burned', sign: 'The spices burned in the masala', fix: 'Give the ground spices only 30 seconds, and add a tablespoon of water if they darken fast.', step: 9 },
+        { id: 'no-char', sign: 'The chicken had no charred spots', fix: 'Let the thick extra marinade drip back before each thigh goes on the rack; a thin coat chars.', step: 14 },
+        { id: 'blackened', sign: 'Blackened all over', fix: 'Watch through the oven door, and move the rack down one level if they blacken in under 5 minutes.', step: 15 },
+        { id: 'sauce-too-thick', sign: 'The sauce was too thick', fix: 'Stir in a splash of water at the end until it flows off the spoon.', step: 20 },
+      ],
     },
   },
 ]

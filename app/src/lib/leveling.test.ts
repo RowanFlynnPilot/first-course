@@ -18,7 +18,7 @@ import type { CookLog, Rating } from './progress'
 let counter = 0
 function log(recipeId: string, rating: Rating): CookLog {
   counter += 1
-  return { id: String(counter), recipeId, cookedOn: '2026-10-03', rating, notes: '' }
+  return { id: String(counter), recipeId, cookedOn: '2026-10-03', rating, notes: '', troubles: [] }
 }
 
 describe('xp', () => {

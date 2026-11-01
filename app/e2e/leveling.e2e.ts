@@ -1,3 +1,4 @@
+import { recipeById } from '../src/curriculum/recipes'
 import type { SeedLog } from './fakeSupabase'
 import { cookNotice, expect, noticeLines, rateAndSave, test } from './kitchen'
 
@@ -72,6 +73,9 @@ test.describe('leveling up', () => {
     const beat = page.getByRole('dialog', { name: 'Double smash burger with oven fries is in reach' })
     await expect(beat).toBeVisible()
     await expect(beat).toContainText('Next time you would order it, cook it instead.')
+    // The road here, cook by cook: each skill it needs, the recipe that taught it, and the day.
+    await expect(beat.locator('.beat-road li')).toHaveCount(recipeById('double-smash-burger').requires.length)
+    await expect(beat.locator('.beat-road li').first()).toHaveText(/^[A-Z].+: .+, [A-Z][a-z]{2} \d{1,2}, 2026$/)
     // No way off the menu from here: leaving would drop what is still to show of this cook.
     await expect(beat.getByRole('link')).toHaveCount(0)
     // The plate is round, at the size the moment asks for (its laid-out size: it scales in as it opens).

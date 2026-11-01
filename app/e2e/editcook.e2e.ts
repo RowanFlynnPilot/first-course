@@ -8,11 +8,11 @@ test.describe('changing and deleting a cook', () => {
     await page.getByRole('link', { name: /Decent, Oct 1, 2026/ }).click()
     await expect(page.getByRole('heading', { name: 'Change this cook' })).toBeVisible()
     await expect(page.getByLabel('Cooked on')).toHaveValue('2026-10-01')
-    await expect(page.getByLabel('Notes for next time')).toHaveValue('Too much onion.')
+    await expect(page.getByLabel('One thing to do differently next time')).toHaveValue('Too much onion.')
 
     await page.getByLabel('Cooked on').fill('2026-09-30')
     await page.getByRole('radio', { name: /^Nailed it/ }).check()
-    await page.getByLabel('Notes for next time').fill('Half the onion was right.')
+    await page.getByLabel('One thing to do differently next time').fill('Half the onion was right.')
     await page.getByRole('button', { name: 'Save changes' }).click()
 
     await expect(page.getByRole('heading', { name: 'Chopped salad with lemon vinaigrette' })).toBeVisible()
@@ -27,7 +27,7 @@ test.describe('changing and deleting a cook', () => {
     await page.getByRole('link', { name: /Decent, Oct 1, 2026/ }).click()
     await expect(page.getByRole('heading', { name: 'Change this cook' })).toBeVisible()
     kitchen.backend.deleteElsewhere('cook_logs', { recipe_id: 'chopped-salad' })
-    await page.getByLabel('Notes for next time').fill('Less onion.')
+    await page.getByLabel('One thing to do differently next time').fill('Less onion.')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page.getByRole('alert')).toHaveText('Could not save your changes: that cook is no longer in your log.')
   })

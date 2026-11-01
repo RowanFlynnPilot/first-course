@@ -86,7 +86,7 @@ export async function cookThrough(page: Page): Promise<number> {
 
 export async function rateAndSave(page: Page, rating: 'Rough' | 'Decent' | 'Nailed it', notes = '') {
   await page.getByRole('radio', { name: new RegExp(`^${rating}`) }).check()
-  if (notes !== '') await page.getByLabel('Notes for next time').fill(notes)
+  if (notes !== '') await page.getByLabel('One thing to do differently next time').fill(notes)
   await page.getByRole('button', { name: 'Save this cook' }).click()
 }
 

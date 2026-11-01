@@ -5,7 +5,7 @@ import { EXTRAS, SLOTS, trackCooks, unlockedExtras, wornExtras } from './extras'
 import type { CookLog, Rating } from './progress'
 
 let next = 0
-const log = (recipeId: string, rating: Rating): CookLog => ({ id: `log-${next++}`, recipeId, rating, cookedOn: '2026-10-01', notes: '' })
+const log = (recipeId: string, rating: Rating): CookLog => ({ id: `log-${next++}`, recipeId, rating, cookedOn: '2026-10-01', notes: '', troubles: [] })
 const times = (count: number, recipeId: string, rating: Rating = 2) => Array.from({ length: count }, () => log(recipeId, rating))
 
 describe('extras', () => {

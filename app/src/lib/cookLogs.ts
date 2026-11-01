@@ -4,7 +4,7 @@ import { db } from '../supabase'
 import { plainMessage } from './errors'
 import type { CookLog, Rating } from './progress'
 
-const COLUMNS = 'id, recipe_id, cooked_on, rating, notes'
+const COLUMNS = 'id, recipe_id, cooked_on, rating, notes, troubles'
 
 /** The longest note a cook can hold, as the database checks it (00008). The note fields stop there. */
 export const NOTES_MAX = 2000
@@ -13,11 +13,14 @@ export const NOTES_MAX = 2000
 const PAGE = 1000
 
 /** The columns read, as the migrations define them (database.types.ts). */
-type CookLogRow = Pick<Database['public']['Tables']['cook_logs']['Row'], 'id' | 'recipe_id' | 'cooked_on' | 'rating' | 'notes'>
+type CookLogRow = Pick<
+  Database['public']['Tables']['cook_logs']['Row'],
+  'id' | 'recipe_id' | 'cooked_on' | 'rating' | 'notes' | 'troubles'
+>
 
 // The one place database rows become app data.
 function toCookLog(row: CookLogRow): CookLog {
-  recipeById(row.recipe_id) // throws on an id the menu no longer has
+  const recipe = recipeById(row.recipe_id) // throws on an id the menu no longer has
   if (row.rating !== 1 && row.rating !== 2 && row.rating !== 3) {
     throw new Error(`Cook log ${row.id} has rating ${row.rating}`)
   }
@@ -25,12 +28,20 @@ function toCookLog(row: CookLogRow): CookLog {
     throw new Error(`Cook log ${row.id} has no date`)
   }
   if (typeof row.notes !== 'string') throw new Error(`Cook log ${row.id} has no notes field`)
+  // Trouble ids are permanent (ids.test.ts), so one the recipe no longer has is a broken log, said as such.
+  if (!Array.isArray(row.troubles)) throw new Error(`Cook log ${row.id} has no troubles field`)
+  for (const trouble of row.troubles) {
+    if (!recipe.content.troubles.some((known) => known.id === trouble)) {
+      throw new Error(`Cook log ${row.id} has a trouble ${recipe.title} no longer has: ${trouble}`)
+    }
+  }
   return {
     id: row.id,
     recipeId: row.recipe_id,
     cookedOn: row.cooked_on,
     rating: row.rating,
     notes: row.notes,
+    troubles: Object.freeze([...row.troubles]),
   }
 }
 
@@ -76,6 +87,7 @@ export async function insertCookLog(input: {
   cookedOn: string
   rating: Rating
   notes: string
+  troubles: readonly string[]
 }): Promise<CookLog> {
   const { data, error } = await db
     .from('cook_logs')
@@ -85,24 +97,25 @@ export async function insertCookLog(input: {
       cooked_on: input.cookedOn,
       rating: input.rating,
       notes: input.notes,
+      troubles: [...input.troubles],
     })
     .select(COLUMNS)
     .single()
   if (error?.code === '23505') {
-    return updateCookLog(input.id, { cookedOn: input.cookedOn, rating: input.rating, notes: input.notes })
+    return updateCookLog(input.id, { cookedOn: input.cookedOn, rating: input.rating, notes: input.notes, troubles: input.troubles })
   }
   if (error) throw new Error(`Could not save this cook: ${plainMessage(error)}`)
   return toCookLog(data)
 }
 
-/** The date, rating and notes of a cook can change. Its recipe cannot: that would be a different cook. */
+/** The date, rating, notes and troubles of a cook can change. Its recipe cannot: that would be a different cook. */
 export async function updateCookLog(
   id: string,
-  change: { cookedOn: string; rating: Rating; notes: string },
+  change: { cookedOn: string; rating: Rating; notes: string; troubles: readonly string[] },
 ): Promise<CookLog> {
   const { data, error } = await db
     .from('cook_logs')
-    .update({ cooked_on: change.cookedOn, rating: change.rating, notes: change.notes })
+    .update({ cooked_on: change.cookedOn, rating: change.rating, notes: change.notes, troubles: [...change.troubles] })
     .eq('id', id)
     .select(COLUMNS)
     .single()

@@ -245,7 +245,7 @@ test.describe('weak signal and other devices', () => {
     await page.clock.install({ time: EVENING })
     await kitchen.open('#/recipe/chopped-salad', { logs: [{ recipe: 'chopped-salad', rating: 2, cookedOn: '2026-10-04' }] })
     await page.getByRole('link', { name: /^Decent, Oct 4, 2026/ }).click()
-    await page.getByLabel('Notes for next time').fill('Less onion.')
+    await page.getByLabel('One thing to do differently next time').fill('Less onion.')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page.getByRole('link', { name: /^Decent, Oct 4, 2026/ })).toContainText('Less onion.')
   })

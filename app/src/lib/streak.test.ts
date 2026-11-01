@@ -3,7 +3,7 @@ import type { CookLog } from './progress'
 import { currentStreak, longestStreak, weekNumber } from './streak'
 
 function cookedOn(...dates: string[]): CookLog[] {
-  return dates.map((date, index) => ({ id: String(index), recipeId: 'chopped-salad', cookedOn: date, rating: 2, notes: '' }))
+  return dates.map((date, index) => ({ id: String(index), recipeId: 'chopped-salad', cookedOn: date, rating: 2, notes: '', troubles: [] }))
 }
 
 // Saturday, October 3, 2026. Its week runs Monday, September 28 to Sunday, October 4.

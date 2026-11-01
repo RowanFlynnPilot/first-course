@@ -3,6 +3,7 @@
 
 import { startTransition, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { NailedItCues, NOTES_LABEL, TroublePicker } from '../components/CookFeedback'
 import { RatingPicker } from '../components/RatingPicker'
 import { usePageTitle } from '../components/usePageTitle'
 import { useWrite } from '../components/useWrite'
@@ -11,7 +12,7 @@ import { recipeById } from '../curriculum/recipes'
 import type { Recipe } from '../curriculum/types'
 import { deleteCookLog, NOTES_MAX, updateCookLog } from '../lib/cookLogs'
 import { checkCookedOn, EARLIEST_COOK, skillList } from '../lib/format'
-import { progressLost, type CookLog, type Rating } from '../lib/progress'
+import { keptTroubles, progressLost, type CookLog, type Rating } from '../lib/progress'
 import { useToday } from '../components/useNow'
 import { useKitchen } from '../kitchen'
 import { MenuLink } from '../components/MenuLink'
@@ -83,6 +84,7 @@ function EditCook({ log, logs, plan, onUpdated, onDeleted }: EditProps & { log: 
   usePageTitle(`Change this cook: ${recipe.title}`)
   const [rating, setRating] = useState<Rating>(log.rating)
   const [notes, setNotes] = useState(log.notes)
+  const [troubles, setTroubles] = useState<readonly string[]>(log.troubles)
   const [cookedOn, setCookedOn] = useState(log.cookedOn)
   // A cook cannot be dated in the future: today where the cook is, kept current.
   const today = useToday()
@@ -125,7 +127,9 @@ function EditCook({ log, logs, plan, onUpdated, onDeleted }: EditProps & { log: 
       return
     }
     void save.run(async () => {
-      onUpdated(await updateCookLog(log.id, { cookedOn, rating, notes: notes.trim() }))
+      onUpdated(
+        await updateCookLog(log.id, { cookedOn, rating, notes: notes.trim(), troubles: keptTroubles(recipe, rating, troubles) }),
+      )
       navigate(`/recipe/${recipe.id}`, { replace: true })
     })
   }
@@ -153,9 +157,15 @@ function EditCook({ log, logs, plan, onUpdated, onDeleted }: EditProps & { log: 
       </nav>
       <h1 className="title">Change this cook</h1>
       <form className="form" onSubmit={submit}>
-        <RatingPicker value={rating} onChange={setRating} describedBy={saveWarning === null ? undefined : 'save-warning'} />
+        <NailedItCues recipe={recipe} id="nailed-it" />
+        <RatingPicker
+          value={rating}
+          onChange={setRating}
+          describedBy={saveWarning === null ? 'nailed-it' : 'save-warning nailed-it'}
+        />
+        <TroublePicker recipe={recipe} rating={rating} value={troubles} onChange={setTroubles} />
         <label className="field">
-          Notes for next time
+          {NOTES_LABEL}
           <textarea maxLength={NOTES_MAX} rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
         <label className="field">

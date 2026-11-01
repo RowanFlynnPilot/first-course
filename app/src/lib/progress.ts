@@ -5,7 +5,7 @@ import { RECIPES, recipeById } from '../curriculum/recipes'
 import type { TechniqueId } from '../curriculum/techniques'
 import { skillList } from './format'
 import type { Bought, Groceries } from './freshness'
-import type { Recipe, RecipeContent } from '../curriculum/types'
+import type { Recipe, RecipeContent, Trouble } from '../curriculum/types'
 
 export type Rating = 1 | 2 | 3
 
@@ -29,6 +29,8 @@ export interface CookLog {
   readonly cookedOn: string
   readonly rating: Rating
   readonly notes: string
+  /** What went wrong, as the recipe's trouble ids (`troubles` in recipes.ts; 00011). Empty for a Nailed it cook. */
+  readonly troubles: readonly string[]
 }
 
 /** A cook at this rating or better teaches the recipe's skills. */
@@ -320,6 +322,44 @@ export function lastNote(recipeId: string, logs: readonly CookLog[]): string | n
   const noted = logs.filter((log) => log.recipeId === recipeId && log.notes !== '')
   const latest = noted.reduce<CookLog | null>((best, log) => (best === null || log.cookedOn >= best.cookedOn ? log : best), null)
   return latest === null ? null : latest.notes
+}
+
+/**
+ * The road to a recipe: each skill it needs, the recipe that taught it, and
+ * the day of that recipe's first good cook. The usual's moment shows it, so
+ * the dish in reach reads as earned, cook by cook.
+ */
+export function skillRoad(
+  recipe: Recipe,
+  logs: readonly CookLog[],
+): { technique: TechniqueId; teacher: Recipe; learnedOn: string }[] {
+  return recipe.requires.map((technique) => {
+    const teacher = teacherOf(technique)
+    const learnedOn = logs
+      .filter((log) => log.recipeId === teacher.id && log.rating >= LEARNED_RATING)
+      .reduce<string | null>((first, log) => (first === null || log.cookedOn < first ? log.cookedOn : first), null)
+    if (learnedOn === null) throw new Error(`${recipe.title} needs a skill not learned yet: ${technique}`)
+    return { technique, teacher, learnedOn }
+  })
+}
+
+/** The troubles a save keeps: only for a cook that was not Nailed it (the log form asks only then), in the recipe's order. */
+export function keptTroubles(recipe: Recipe, rating: Rating, chosen: readonly string[]): string[] {
+  if (rating === 3) return []
+  return recipe.content.troubles.filter((trouble) => chosen.includes(trouble.id)).map((trouble) => trouble.id)
+}
+
+/**
+ * What went wrong the last time a recipe was cooked (the latest `cooked_on`,
+ * then the latest saved, as `lastNote`), so cook mode shows each fix on its
+ * step. Only the last cook: one that went well since has nothing to fix.
+ */
+export function lastTroubles(recipe: Recipe, logs: readonly CookLog[]): Trouble[] {
+  const latest = logs
+    .filter((log) => log.recipeId === recipe.id)
+    .reduce<CookLog | null>((best, log) => (best === null || log.cookedOn >= best.cookedOn ? log : best), null)
+  if (latest === null) return []
+  return recipe.content.troubles.filter((trouble) => latest.troubles.includes(trouble.id))
 }
 
 /**

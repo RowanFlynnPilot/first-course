@@ -576,6 +576,67 @@ describe('written recipes', () => {
   })
 })
 
+describe('teaching after the cook', () => {
+  // The log form shows the cues beside the ratings and asks "What went wrong?" with the troubles;
+  // the next cook shows a trouble's fix on its step.
+  it('say what a Nailed it cook looks like, in 2 or 3 short sentences', () => {
+    for (const recipe of RECIPES) {
+      const { nailedIt } = recipe.content
+      expect(nailedIt.length, recipe.id).toBeGreaterThanOrEqual(2)
+      expect(nailedIt.length, recipe.id).toBeLessThanOrEqual(3)
+      for (const cue of nailedIt) {
+        expect(cue.length, `${recipe.id}: ${cue}`).toBeLessThanOrEqual(70)
+        expect(cue, recipe.id).toMatch(/^\p{Lu}/u)
+        expect(cue, recipe.id).toMatch(/\.$/)
+      }
+    }
+  })
+
+  it('name 3 to 5 things that commonly go wrong, each with a short sign and a fix', () => {
+    for (const recipe of RECIPES) {
+      const { troubles } = recipe.content
+      expect(troubles.length, recipe.id).toBeGreaterThanOrEqual(3)
+      expect(troubles.length, recipe.id).toBeLessThanOrEqual(5)
+      for (const { id, sign, fix } of troubles) {
+        const where = `${recipe.id} ${id}`
+        // A sign is a phrase, as the cook would say it: "The eggs went rubbery".
+        expect(sign.length, where).toBeGreaterThan(0)
+        expect(sign.length, `${where}: ${sign}`).toBeLessThanOrEqual(40)
+        expect(sign, where).toMatch(/^\p{Lu}/u)
+        expect(sign, where).not.toMatch(/[.!?]$/)
+        // A fix is a sentence: what to do next time.
+        expect(fix.length, `${where}: ${fix}`).toBeLessThanOrEqual(120)
+        expect(fix, where).toMatch(/^\p{Lu}/u)
+        expect(fix, where).toMatch(/\.$/)
+      }
+    }
+  })
+
+  it('give every trouble a kebab-case id, unique in its recipe, and a step the recipe has', () => {
+    // A cook's log stores the ids, and cook mode shows the fix on the step.
+    for (const recipe of RECIPES) {
+      const { troubles, steps } = recipe.content
+      const ids = troubles.map((trouble) => trouble.id)
+      expect(new Set(ids).size, recipe.id).toBe(ids.length)
+      for (const { id, step } of troubles) {
+        expect(id, recipe.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        expect(id.length, `${recipe.id} ${id}`).toBeLessThanOrEqual(40)
+        expect(Number.isInteger(step), `${recipe.id} ${id}`).toBe(true)
+        expect(step, `${recipe.id} ${id}`).toBeGreaterThanOrEqual(1)
+        expect(step, `${recipe.id} ${id}`).toBeLessThanOrEqual(steps.length)
+      }
+    }
+  })
+
+  it('never name a delivery brand in a cue, a sign or a fix', () => {
+    const brands = /\b(?:Door ?Dash|Uber ?Eats|Grubhub|Postmates|Instacart|Seamless|Caviar)\b/i
+    for (const recipe of RECIPES) {
+      const texts = [...recipe.content.nailedIt, ...recipe.content.troubles.flatMap(({ sign, fix }) => [sign, fix])]
+      for (const text of texts) expect(text, recipe.id).not.toMatch(brands)
+    }
+  })
+})
+
 describe('the copy', () => {
   /** A hand-written sentence and where it lives. */
   type Copy = readonly [where: string, text: string]
@@ -591,6 +652,11 @@ describe('the copy', () => {
         [`${recipe.id} step ${index + 1}`, step.text],
         [`${recipe.id} step ${index + 1} why`, step.why ?? ''],
         [`${recipe.id} step ${index + 1} done`, step.timer?.done ?? ''],
+      ]),
+      ...recipe.content.nailedIt.map((cue): Copy => [`${recipe.id} nailed it`, cue]),
+      ...recipe.content.troubles.flatMap((trouble): Copy[] => [
+        [`${recipe.id} ${trouble.id} sign`, trouble.sign],
+        [`${recipe.id} ${trouble.id} fix`, trouble.fix],
       ]),
     ]),
     ...Object.entries(TECHNIQUES).map(([id, technique]): Copy => [id, technique.summary]),

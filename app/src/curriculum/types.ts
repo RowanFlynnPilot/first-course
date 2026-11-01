@@ -65,6 +65,22 @@ export interface RecipeContent {
    */
   readonly leftovers: { readonly reheat: string } | null
   readonly pairing: Pairing
+  /** What a Nailed it cook of this recipe looks, smells, sounds or tastes like: 2 or 3 cues the log form shows beside the ratings, so the rating matches the plate. */
+  readonly nailedIt: readonly string[]
+  /** What commonly goes wrong, 3 to 5: the log form asks "What went wrong?" with these, and the next cook shows the fix on its step. */
+  readonly troubles: readonly Trouble[]
+}
+
+/** One thing that commonly goes wrong with a recipe, and what to do differently next time. */
+export interface Trouble {
+  /** Permanent once shipped: a cook's log stores it (cook_logs.troubles). kebab-case, unique within the recipe. */
+  readonly id: string
+  /** What the cook saw, short, as they would say it: "The eggs went rubbery". */
+  readonly sign: string
+  /** What to do differently next time, an imperative: "Lift the pan off the heat sooner, while the curds still look wet." */
+  readonly fix: string
+  /** The step (1-based) whose screen shows the fix next time: the step where it is decided. */
+  readonly step: number
 }
 
 export interface Recipe {
