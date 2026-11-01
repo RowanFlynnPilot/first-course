@@ -84,12 +84,28 @@ function pairIn(value: unknown, what: string): [unknown, unknown] {
 
 function cookLogIn(value: unknown): CookLog {
   if (value === null || typeof value !== 'object') throw malformed('a cook is not a cook')
-  const { id, recipeId, cookedOn, rating, notes } = value as Record<string, unknown>
+  const { id, recipeId, cookedOn, rating, notes, troubles } = value as Record<string, unknown>
   const cook = stringIn(id, 'a cook’s id')
   if (rating !== 1 && rating !== 2 && rating !== 3) throw malformed(`cook ${cook} has rating ${String(rating)}`)
   const date = stringIn(cookedOn, `cook ${cook}’s date`)
   if (!DATE.test(date)) throw malformed(`cook ${cook} has no date`)
-  return { id: cook, recipeId: recipeIdIn(recipeId, `cook ${cook}`), cookedOn: date, rating, notes: stringIn(notes, `cook ${cook}’s notes`) }
+  const recipe = recipeById(recipeIdIn(recipeId, `cook ${cook}`))
+  // Trouble ids are permanent (ids.test.ts), as in cookLogs.ts: one the recipe no longer has is a broken log.
+  const wrong = listIn(troubles, `cook ${cook}’s troubles`).map((trouble) => {
+    const known = stringIn(trouble, `a trouble of cook ${cook}`)
+    if (!recipe.content.troubles.some((candidate) => candidate.id === known)) {
+      throw malformed(`cook ${cook} has a trouble ${recipe.title} no longer has: ${known}`)
+    }
+    return known
+  })
+  return {
+    id: cook,
+    recipeId: recipe.id,
+    cookedOn: date,
+    rating,
+    notes: stringIn(notes, `cook ${cook}’s notes`),
+    troubles: Object.freeze(wrong),
+  }
 }
 
 function indexIn<T extends readonly unknown[]>(options: T, value: unknown, what: string) {

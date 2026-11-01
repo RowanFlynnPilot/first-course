@@ -11,8 +11,8 @@ const KITCHEN: Snapshot = {
   loadedAt: LOADED,
   email: 'rowan@example.test',
   logs: Object.freeze([
-    { id: 'a1', recipeId: 'chopped-salad', cookedOn: '2026-10-30', rating: 2, notes: 'Less onion.' },
-    { id: 'a2', recipeId: 'soft-scrambled-eggs', cookedOn: '2026-10-31', rating: 3, notes: '' },
+    { id: 'a1', recipeId: 'chopped-salad', cookedOn: '2026-10-30', rating: 2, notes: 'Less onion.', troubles: ['tasted-flat'] },
+    { id: 'a2', recipeId: 'soft-scrambled-eggs', cookedOn: '2026-10-31', rating: 3, notes: '', troubles: [] },
   ]),
   chef: { name: 'Remy', skin: 1, hair: 2, hairStyle: 0, facialHair: 0, glasses: 1, extras: [] },
   shop: {
