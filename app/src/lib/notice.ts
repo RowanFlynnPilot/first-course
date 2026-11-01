@@ -1,23 +1,34 @@
-// What one cook earned: short lines for the menu to show once, plus the
-// moments the menu stages around them (a level-up, a promotion, a dish of
-// the usual coming into reach) and the badges it earned.
+// What one cook earned, for the menu to show once, plated: the dish and its
+// rating, then what the cooking itself did (the skills learned, what a better
+// cook would still teach, mastery), then the figures (XP, a new level, the
+// money kept), then the recipes it opened and an extra it earned. It also
+// holds the moments the menu stages around them (a level-up, a promotion, a
+// dish of the usual coming into reach) and the badges it earned.
 
 import { RECIPES } from '../curriculum/recipes'
 import type { Recipe } from '../curriculum/types'
 import { earnedBadges, type BadgeId } from './badges'
 import { unlockedExtras, type ExtraId } from './extras'
 import { keptPerCookCents, type Prices } from './cost'
-import { formatCents, skillList } from './format'
+import { skillList } from './format'
 import { levelForXp, rankIndexForLevel, RANKS, totalXp, XP_COOKS_PER_RECIPE, type RankIndex } from './leveling'
-import { learnedTechniques, ratingLabel, recipeState, type CookLog } from './progress'
+import { learnedTechniques, recipeState, type CookLog, type Rating } from './progress'
 
 export interface CookNotice {
-  readonly lines: readonly string[]
   readonly cookedId: string
+  readonly rating: Rating
+  /** What the cooking did, in sentences: the notice leads with these. */
+  readonly cooking: readonly string[]
+  /** XP this cook earned: none when it did not beat the recipe's best cooks. */
+  readonly xp: number
   /** XP before this cook, so the bar can fill from there. */
   readonly xpBefore: number
   /** The new level, when this cook reached one. */
   readonly levelUp: number | null
+  /** Money not spent on delivery by cooking it. */
+  readonly keptCents: number
+  /** What the figures alone do not say: why no XP, a promotion. */
+  readonly standing: readonly string[]
   /** The new rank, when this cook crossed into one. */
   readonly promotion: RankIndex | null
   /** Badges this cook earned. */
@@ -38,57 +49,50 @@ export function cookNotice(
   prices: Prices,
 ): CookNotice {
   const after = [...before, log]
-  const lines: string[] = []
+
+  const cooking: string[] = []
+  const hadLearned = learnedTechniques(before)
+  const hasLearned = learnedTechniques(after)
+  const newSkills = [...hasLearned].filter((technique) => !hadLearned.has(technique))
+  if (newSkills.length > 0) cooking.push(`Learned ${skillList(newSkills)}.`)
+  const stillUnlearned = recipe.teaches.filter((technique) => !hasLearned.has(technique))
+  if (stillUnlearned.length > 0) {
+    cooking.push(`Cook it again at Decent or better to learn ${skillList(stillUnlearned)}.`)
+  }
+  if (recipeState(recipe, before) !== 'mastered' && recipeState(recipe, after) === 'mastered') {
+    cooking.push(`${recipe.title} is mastered.`)
+  }
 
   const xpBefore = totalXp(before)
   const xpAfter = totalXp(after)
   const levelBefore = levelForXp(xpBefore)
   const levelAfter = levelForXp(xpAfter)
-  // The first line says what was cooked, so the notice reads on its own.
-  const rated = `${recipe.title}: ${ratingLabel(log.rating)}.`
-  if (xpAfter === xpBefore) {
-    lines.push(`${rated} No XP this time: a recipe’s best ${XP_COOKS_PER_RECIPE} cooks count, and this one did not beat them.`)
-  } else {
-    lines.push(`${rated} +${xpAfter - xpBefore} XP.${levelAfter > levelBefore ? ` Level ${levelAfter}.` : ''}`)
-  }
   const rankAfter = rankIndexForLevel(levelAfter)
   const promoted = rankAfter > rankIndexForLevel(levelBefore)
-  if (promoted) lines.push(`${chefName} is promoted to ${RANKS[rankAfter].name.toLowerCase()}.`)
-
-  lines.push(`Kept ${formatCents(keptPerCookCents(recipe.content, prices))} by not ordering.`)
-
-  const hadLearned = learnedTechniques(before)
-  const hasLearned = learnedTechniques(after)
-  const newSkills = [...hasLearned].filter((technique) => !hadLearned.has(technique))
-  if (newSkills.length > 0) lines.push(`Learned ${skillList(newSkills)}.`)
-
-  const stillUnlearned = recipe.teaches.filter((technique) => !hasLearned.has(technique))
-  if (stillUnlearned.length > 0) {
-    lines.push(`Cook it again at Decent or better to learn ${skillList(stillUnlearned)}.`)
+  const standing: string[] = []
+  if (xpAfter === xpBefore) {
+    standing.push(`No XP this time: a recipe’s best ${XP_COOKS_PER_RECIPE} cooks count, and this one did not beat them.`)
   }
-
-  if (recipeState(recipe, before) !== 'mastered' && recipeState(recipe, after) === 'mastered') {
-    lines.push(`${recipe.title} is mastered.`)
-  }
+  if (promoted) standing.push(`${chefName} is promoted to ${RANKS[rankAfter].name.toLowerCase()}.`)
 
   const unlocked = RECIPES.filter(
     (other) => recipeState(other, before) === 'locked' && recipeState(other, after) !== 'locked',
   )
-  const usualUnlocked = unlocked.filter((other) => other.tier === 5)
-
   const hadBadges = new Set(earnedBadges(before, prices))
-  const badges = earnedBadges(after, prices).filter((id) => !hadBadges.has(id))
-
   const hadExtras = new Set(unlockedExtras(before))
 
   return {
-    lines,
     cookedId: recipe.id,
+    rating: log.rating,
+    cooking,
+    xp: xpAfter - xpBefore,
     xpBefore,
     levelUp: levelAfter > levelBefore ? levelAfter : null,
+    keptCents: keptPerCookCents(recipe.content, prices),
+    standing,
     promotion: promoted ? rankAfter : null,
-    badges,
-    usualUnlocked,
+    badges: earnedBadges(after, prices).filter((id) => !hadBadges.has(id)),
+    usualUnlocked: unlocked.filter((other) => other.tier === 5),
     readyNow: unlocked.filter((other) => other.tier !== 5),
     newExtras: unlockedExtras(after).filter((other) => !hadExtras.has(other)),
   }

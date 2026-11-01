@@ -14,7 +14,7 @@ test.describe('the chef', () => {
     const roasting = page.getByRole('listitem').filter({ hasText: /^Roasting/ })
     await expect(roasting).toContainText('Taught by Sheet-pan sausage and vegetables')
 
-    const ladder = page.getByRole('list').filter({ hasText: 'Executive chef' })
+    const ladder = page.getByRole('list').filter({ hasText: 'Level 18' })
     await expect(ladder.getByRole('listitem')).toHaveCount(6)
     await expect(ladder.getByRole('listitem').first()).toContainText('You are here')
     await expect(page.getByText('Next promotion: prep cook at level 3.')).toBeVisible()

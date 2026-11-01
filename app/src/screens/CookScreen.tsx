@@ -6,6 +6,8 @@ import { Link, useParams } from 'react-router'
 import { EquipmentList } from '../components/EquipmentList'
 import { IngredientList } from '../components/IngredientList'
 import { LockedPage } from '../components/LockedNotice'
+import { PhoneTimer } from '../components/PhoneTimer'
+import { LONG_STEP_CHARACTERS, TimerPlate } from '../components/TimerPlate'
 import { timerDone, useCookTimers, type TimerPlan } from '../components/useCookTimers'
 import { focusNext, useFocusTarget } from '../components/useFocusTarget'
 import { useNow } from '../components/useNow'
@@ -14,7 +16,7 @@ import type { EquipmentId } from '../curriculum/equipment'
 import { INGREDIENTS } from '../curriculum/ingredients'
 import type { Recipe, RecipeContent } from '../curriculum/types'
 import { clearCooking, loadCooking, saveCooking } from '../lib/cooking'
-import { clearTimers } from '../lib/timers'
+import { clearTimers, loadTimers } from '../lib/timers'
 import { formatClock, readyAt } from '../lib/format'
 import { cookable, lastNote, type CookLog } from '../lib/progress'
 import { useKitchen } from '../kitchen'
@@ -259,9 +261,13 @@ function CookMode({
                 </button>
               ) : (
                 <>
-                  <p className={left === 0 ? 'timer-clock timer-clock-done' : 'timer-clock'}>
-                    {left === 0 ? 'Time is up' : formatClock(left)}
-                  </p>
+                  <TimerPlate
+                    label={timer.label}
+                    seconds={timer.seconds}
+                    left={left}
+                    endsAt={storedEnd(userId, recipe.id, timer.label, left)}
+                    small={current.text.length > LONG_STEP_CHARACTERS}
+                  />
                   {left === 0 && <p className="timer-done">{timer.done}</p>}
                   <button className="link-button" type="button" ref={stopButton} onClick={() => stopTimer(timer.label, left)}>
                     {left === 0 ? 'Clear timer' : 'Stop timer'}
@@ -271,10 +277,7 @@ function CookMode({
             </div>
           )}
           {timer !== null && left !== null && left > 0 && timer.seconds >= LONG_TIMER_SECONDS && (
-            <p className="row-note timer-away">
-              This page can ring only while it is on screen. Putting the phone down or switching apps? Set your phone’s own
-              timer to match.
-            </p>
+            <PhoneTimer seconds={left} />
           )}
           {current.why !== null && (
             <p className="why">
@@ -381,6 +384,18 @@ function useWakeLock(): boolean | null {
   }, [])
 
   return held
+}
+
+/**
+ * When a running timer ends, as the phone stores it (lib/timers.ts): the
+ * timer plate's "Ends 8:41 PM". Null for the moment between Start and the
+ * store, or while the store still holds an earlier run of the same timer,
+ * which would not agree with the clock on screen.
+ */
+function storedEnd(userId: string, recipeId: string, label: string, left: number): number | null {
+  const stored = loadTimers(localStorage, userId, recipeId)[label]
+  if (stored === undefined || stored.stopped) return null
+  return Math.abs(stored.endsAt - (Date.now() + left * 1000)) < 2000 ? stored.endsAt : null
 }
 
 /** "Roast the potatoes on their own." from a step's text: the first sentence. */

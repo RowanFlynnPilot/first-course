@@ -44,6 +44,8 @@
 }
 
 :root {
+  color-scheme: light;
+
   --enamel: #f2f4f1;
   --plate: #ffffff;
   --rim: #1d3a9e;
@@ -53,14 +55,31 @@
   --yolk: #f5b81c;
   --ketchup: #c4321f;
   --line: rgb(29 58 158 / 0.2);
+  /* Text on a cobalt (by night, light cobalt) button. */
+  --on-rim: #ffffff;
+  /* A row being pressed. */
+  --press: rgb(29 58 158 / 0.06);
+
+  /* The drawn enamel: the plates, the timer's face, the stage under pixel art. White with a cobalt rim
+     by day and by night, so a plate is always a plate. Text drawn on it uses the --china-* colors. */
+  --china: #ffffff;
+  --cobalt: #1d3a9e;
+  --well: rgb(29 58 158 / 0.18);
+  --china-ink: #131a33;
+  --china-muted: #566074;
+  --china-ketchup: #c4321f;
+  /* The yolk's shade, where the light does not reach (the badge palette's y). */
+  --yolk-shade: #c98e0a;
 
   --display: 'Bricolage Grotesque', system-ui, sans-serif;
   --body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 
   --small: 0.9375rem;
   --base: 1.0625rem;
-  --h3: 1.125rem;
   --large: 1.25rem;
+  /* Headings step clearly up from the body: a heading inside a section, then a section's. */
+  --h3: 1.25rem;
+  --h2: 1.4375rem;
   --xl: 1.5rem;
   --xxl: 2rem;
 
@@ -68,6 +87,26 @@
   --radius-tray: 1.5rem;
   --radius-control: 0.75rem;
   --radius-small: 0.5rem;
+}
+
+/* Navy enamel, by night: the page turns navy, its lines and links light cobalt; the plates stay white
+   enamel with a cobalt rim. Every text color clears 4.5:1 on both --enamel and --plate (navigation.e2e.ts
+   checks the screens). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --enamel: #0d1531;
+    --plate: #172150;
+    --rim: #8ea6ff;
+    --ink: #eef1f8;
+    --muted: #a8b2c8;
+    --steel: #7c879c;
+    --ketchup: #ff8a73;
+    --line: rgb(142 166 255 / 0.22);
+    --on-rim: #0d1531;
+    --press: rgb(142 166 255 / 0.12);
+  }
 }
 
 /* A phone tap: no grey flash, no double-tap zoom (pinch still zooms), and no
@@ -199,7 +238,15 @@ p {
 .kept strong {
   display: block;
   color: var(--ink);
-  font-size: var(--large);
+  font: 700 var(--large) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Money, XP and time standing on their own are set in the display face: the body face slashes its zero,
+   which reads like code. Figures inside a sentence stay in the sentence's face. */
+.figure {
+  font-family: var(--display);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -253,7 +300,7 @@ p {
   margin: 0 0 0.25rem;
   padding-top: 0.75rem;
   border-top: 3px solid var(--rim);
-  font: 700 var(--large) / 1.2 var(--display);
+  font: 700 var(--h2) / 1.2 var(--display);
 }
 
 .section-note {
@@ -270,20 +317,28 @@ p {
 }
 
 .plate-rim {
-  fill: var(--plate);
-  stroke: var(--rim);
+  fill: var(--china);
+  stroke: var(--cobalt);
   stroke-width: 3.5;
 }
 
 .plate-well {
   fill: none;
-  stroke: var(--rim);
-  stroke-opacity: 0.18;
+  stroke: var(--well);
   stroke-width: 1.25;
 }
 
-.plate-yolk {
+/* The yolk reads as an egg: a darker crescent at its lower right and a small highlight (Plate.tsx). */
+.plate-yolk-shade {
+  fill: var(--yolk-shade);
+}
+
+.plate-yolk-top {
   fill: var(--yolk);
+}
+
+.plate-yolk-shine {
+  fill: var(--china);
 }
 
 .plate-attempt,
@@ -303,6 +358,11 @@ p {
 .plate-locked .plate-well {
   stroke: var(--steel);
   stroke-opacity: 0.4;
+}
+
+/* The dish of the usual on its plate: pixel art, kept crisp. */
+.plate-dish {
+  overflow: visible;
 }
 
 /* The yolk lands on the plate you just cooked, at the head of the after-cook notice. */
@@ -575,8 +635,8 @@ p {
   width: 100%;
   aspect-ratio: 1;
   padding-bottom: 2.5rem;
-  background: var(--plate);
-  border: 1rem solid var(--rim);
+  background: var(--china);
+  border: 1rem solid var(--cobalt);
   border-radius: 50%;
 }
 
@@ -590,7 +650,7 @@ p {
   content: '';
   position: absolute;
   inset: 19%;
-  border: 2px solid rgb(29 58 158 / 0.18);
+  border: 2px solid var(--well);
   border-radius: 50%;
 }
 
@@ -689,11 +749,17 @@ p {
 
 /* ── The chef sheet ── */
 
+/* The chef beside the name and level; with large text, or zoomed far in, the words go under the chef. */
 .sheet-head {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 1.25rem;
   align-items: center;
+}
+
+.sheet-head > div {
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .sheet-rank {
@@ -883,26 +949,65 @@ p {
   font-weight: 600;
 }
 
+/* The kitchen ladder as a line-up: six chefs side by side, feet on one line, the name and level under
+   each, and a yolk bar under the rank the chef holds. With large text, three across in two rows. */
+.ladder {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr));
+  gap: 1rem 0;
+  margin-top: 1rem;
+}
+
 .rung {
   display: grid;
-  grid-template-columns: 2.5rem 1fr;
-  gap: 0.875rem;
-  align-items: center;
-  padding: 0.5rem 0;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+  text-align: center;
 }
 
-.rung + .rung {
-  border-top: 1px solid var(--line);
+.rung-stage {
+  display: grid;
+  place-items: end center;
+  align-self: stretch;
+  width: 100%;
+  padding-top: 0.25rem;
 }
 
-.rung .sprite {
-  justify-self: center;
-  align-self: end;
+/* Six to a phone's width: a long name breaks where the line-up marks it ("Dish-washer"). */
+.rung .row-title {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  hyphens: manual;
+  overflow-wrap: anywhere;
+}
+
+.rung .row-note {
+  font-size: 0.8125rem;
+}
+
+.rung-ahead .row-title {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .rung-current .row-note {
-  color: var(--rim);
+  color: var(--ink);
   font-weight: 700;
+}
+
+/* The rank the chef holds, earned. */
+.rung::after {
+  content: '';
+  width: 70%;
+  height: 0.375rem;
+  border-radius: 999px;
+}
+
+.rung-current::after {
+  background: var(--yolk);
 }
 
 /* ── Up next: the tray ── */
@@ -1146,7 +1251,7 @@ p {
   border: 0;
   background: none;
   color: var(--rim);
-  font: 700 var(--base) / 1.2 var(--body);
+  font: 700 var(--base) / 1.2 var(--display);
   font-variant-numeric: tabular-nums;
   text-align: right;
   text-decoration: underline dotted;
@@ -1275,7 +1380,7 @@ p {
   border: 2px solid var(--rim);
   border-radius: 999px;
   background: var(--rim);
-  color: var(--plate);
+  color: var(--on-rim);
   font: 700 var(--base) / 1.2 var(--body);
   text-align: center;
   text-decoration: none;
@@ -1314,8 +1419,10 @@ input[aria-disabled='true'] {
 .history:active,
 .check-label:active,
 .rating:active,
-.choice:active {
-  background: rgb(29 58 158 / 0.06);
+.choice:active,
+.shelf-plate:active,
+.unlocked-row:active {
+  background: var(--press);
 }
 
 .link-button:active,
@@ -1374,17 +1481,41 @@ input[aria-disabled='true'] {
   border-left-color: var(--rim);
 }
 
-/* The after-cook notice opens with the plate just cooked, where the yolk lands in view. */
+/* The after-cook notice, plated: the plate just cooked, where the yolk lands in view, with the dish and
+   its rating beside it; then the cooking, the figures, what opened, and last the kit, quietly. */
+.notice-plated {
+  display: grid;
+  gap: 0.75rem;
+}
+
 .notice-cooked {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.875rem;
-  align-items: start;
+  align-items: center;
+}
+
+.notice-dish {
+  margin: 0;
+}
+
+.notice-dish-name {
+  display: block;
+  font: 700 var(--large) / 1.2 var(--display);
+  overflow-wrap: break-word;
+}
+
+.notice-rating {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--rim);
+  font-weight: 700;
 }
 
 /* An action in the notice sits on its own line, a full tap target that does not stretch the sentence. */
-.notice-lines .link-button {
+.notice-plated .link-button {
   display: flex;
+  justify-content: flex-start;
 }
 
 .notice-lines {
@@ -1395,8 +1526,65 @@ input[aria-disabled='true'] {
   list-style: none;
 }
 
-.notice-lines li:first-child {
-  font-weight: 700;
+/* The figures: what the cook earned in numbers, each over its word. */
+.notice-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 0;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.notice-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.notice-figures dt {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.notice-figures dd {
+  margin: 0;
+  font: 700 var(--xl) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.notice-sub {
+  margin: 0.25rem 0 0;
+  font: 700 var(--h3) / 1.3 var(--display);
+}
+
+.notice-unlocked {
+  margin-top: -0.25rem;
+}
+
+.notice-unlocked > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.unlocked-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.375rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The kit the cook used: the last thing, and the quietest. */
+.notice-kit {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.notice-plated .notice-badges {
+  margin: 0;
 }
 
 .notice-error {
@@ -1465,12 +1653,21 @@ input[aria-disabled='true'] {
   cursor: pointer;
 }
 
+/* Drawn in the app's colors in every state, by day and by night: an empty ring, then a thick one. */
 .rating input {
   grid-row: span 2;
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0.2rem 0 0;
-  accent-color: var(--rim);
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.15rem 0 0;
+  appearance: none;
+  background: var(--plate);
+  border: 2px solid var(--rim);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.rating input:checked {
+  border-width: 0.4rem;
 }
 
 /* Chosen: a heavier rim than any text field, so a choice never reads as an empty box. */
@@ -1699,16 +1896,105 @@ mark {
   font-size: var(--large);
 }
 
+/* A running timer is a plate (TimerPlate.tsx): a white face, the label above the clock and when it ends
+   below, and a cobalt rim that runs down as the time goes. Sized to the screen and to the text; a long
+   step gets a smaller plate. The words inside are sized to the plate, so they always fit on it. */
+.timer-plate {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(14.5rem, 68vw);
+  aspect-ratio: 1;
+  margin: 0.25rem 0 0.5rem;
+  background: var(--china);
+  border-radius: 50%;
+  container-type: inline-size;
+}
+
+.timer-plate-small {
+  width: min(10.5rem, 50vw);
+}
+
+.timer-plate > * {
+  grid-area: 1 / 1;
+}
+
+.timer-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.timer-track {
+  fill: none;
+  stroke: var(--well);
+  stroke-width: 9;
+}
+
+.timer-left {
+  fill: none;
+  stroke: var(--cobalt);
+  stroke-width: 9;
+}
+
+.timer-well {
+  fill: none;
+  stroke: var(--well);
+  stroke-width: 1.25;
+}
+
+/* From one second to the next the rim moves smoothly; under reduced motion it steps. */
+@media (prefers-reduced-motion: no-preference) {
+  .timer-left {
+    transition: stroke-dashoffset 1s linear;
+  }
+}
+
+.timer-plate-done .timer-left {
+  stroke: var(--china-ketchup);
+}
+
+.timer-label,
+.timer-ends {
+  max-width: 64%;
+  margin: 0;
+  color: var(--china-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.timer-label {
+  align-self: start;
+  margin-top: 25%;
+  font: 700 min(var(--base), 7.5cqi) / 1.1 var(--display);
+}
+
+.timer-ends {
+  align-self: end;
+  margin-bottom: 25%;
+  font-size: min(var(--small), 6.5cqi);
+  line-height: 1.1;
+}
+
 .timer-clock {
   margin: 0;
-  color: var(--rim);
-  font: 800 clamp(3.25rem, 17vw, 4.5rem) / 1 var(--display);
+  color: var(--cobalt);
+  font: 800 22cqi / 1 var(--display);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
 
 .timer-clock-done {
-  color: var(--ketchup);
-  font-size: var(--xxl);
+  max-width: 70%;
+  color: var(--china-ketchup);
+  font-size: 12cqi;
+  text-align: center;
+}
+
+/* The stop button and what to do at the ring sit under the plate, in the middle. */
+.timer:has(.timer-plate) {
+  justify-items: center;
+  text-align: center;
 }
 
 .timer-strip {
@@ -1764,12 +2050,28 @@ mark {
 
 .timer-chip-stir {
   background: var(--rim);
-  color: var(--plate);
+  color: var(--on-rim);
 }
 
-/* Under a long timer's clock: the page rings only while it is on screen. */
+/* Under a long timer's clock: the page rings only while it is on screen, and on an iPhone, its own timer. */
 .timer-away {
-  margin-top: 0.5rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.timer-away .row-note {
+  margin: 0;
+}
+
+.shortcut-setup summary {
+  min-height: 3rem;
+  padding: 0.875rem 0;
+  color: var(--rim);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shortcut-setup p {
+  margin: 0.5rem 0;
 }
 
 /* Back takes a third, the way on two thirds. With very large text, when
@@ -1952,13 +2254,9 @@ mark {
     flex-direction: column;
   }
 
-  /* The price lines and the chef sheet's head stack instead of sitting side by side. */
+  /* The price lines stack instead of sitting side by side (the chef sheet's head wraps by itself). */
   .tab > div {
     flex-wrap: wrap;
-  }
-
-  .sheet-head {
-    grid-template-columns: 1fr;
   }
 
   /* The plate takes a row of its own above the dish's name, which beside it would have a column
@@ -2122,4 +2420,113 @@ mark {
 
 .recipe-actions .link-button {
   justify-self: start;
+}
+
+/* ── The menu so far: the shelf ── */
+
+/* Every recipe as a small plate, a row per course, above the suggestion. Each plate is a full-size tap
+   target around a small plate, so a course wraps to a second row rather than crowd. */
+.shelf {
+  margin-top: 1.5rem;
+}
+
+.shelf-title {
+  margin: 0 0 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 3px solid var(--rim);
+  font: 700 var(--h2) / 1.2 var(--display);
+}
+
+.shelf .section-note {
+  margin-bottom: 0.25rem;
+}
+
+.shelf-row {
+  padding: 0.375rem 0;
+}
+
+.shelf-row + .shelf-row {
+  border-top: 1px solid var(--line);
+}
+
+.shelf-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 0;
+}
+
+.shelf-course {
+  font: 700 var(--base) / 1.3 var(--display);
+}
+
+.shelf-plates {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -0.4375rem;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-plate {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+}
+
+/* A course's skills under its heading: one pip each, yolk once learned. */
+.skill-meter {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0.375rem;
+}
+
+.skill-pip {
+  flex: 1;
+  max-width: 2.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--rim);
+  border-radius: 999px;
+}
+
+.skill-pip-on {
+  background: var(--yolk);
+}
+
+/* By night the pixel art stands on white enamel: its palette is drawn for a light ground, where its ink
+   outline and cobalt read. The chef on a small tile, a badge on a disc, the line-up on one strip; the
+   promotion already stands the chef on a plate. */
+@media (prefers-color-scheme: dark) {
+  .chef-card .sprite,
+  .sheet-head .sprite,
+  .editor-preview .sprite {
+    box-sizing: content-box;
+    padding: 0.375rem;
+    background: var(--china);
+    border: 2px solid var(--cobalt);
+    border-radius: var(--radius-control);
+  }
+
+  .badge-art {
+    box-sizing: content-box;
+    padding: 0.3125rem;
+    background: var(--china);
+    border-radius: 50%;
+  }
+
+  .rung-stage {
+    padding: 0.375rem 0 0.25rem;
+    background: var(--china);
+  }
+
+  .ladder .rung:first-child .rung-stage {
+    border-radius: var(--radius-control) 0 0 var(--radius-control);
+  }
+
+  .ladder .rung:last-child .rung-stage {
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  }
 }

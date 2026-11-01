@@ -3,14 +3,14 @@
 
 import { recipeById } from '../src/curriculum/recipes'
 import { pathTo } from '../src/lib/progress'
-import { awayFor, expect, FRESH, SALAD_DONE, test } from './kitchen'
+import { awayFor, expect, FRESH, menuRow, SALAD_DONE, test } from './kitchen'
 
 test.describe('moving between screens', () => {
   test('each screen has its own title, and focus moves to the new heading', async ({ page, kitchen }) => {
     await kitchen.open('./', FRESH)
     await expect(page).toHaveTitle('First Course')
 
-    await page.getByRole('link', { name: /Chopped salad/ }).click()
+    await menuRow(page, /Chopped salad/).click()
     await expect(page).toHaveTitle('Chopped salad with lemon vinaigrette · First Course')
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 
@@ -106,7 +106,7 @@ test.describe('moving between screens', () => {
 
   test('the Menu link goes back to where the menu was scrolled', async ({ page, kitchen }) => {
     await kitchen.open('./', FRESH)
-    const curry = page.getByRole('link', { name: /Thai green curry/ })
+    const curry = menuRow(page, /Thai green curry/)
     await curry.scrollIntoViewIfNeeded()
     const scrolled = await page.evaluate(() => window.scrollY)
     expect(scrolled).toBeGreaterThan(1000)
@@ -160,7 +160,7 @@ test.describe('moving between screens', () => {
       const small = await page.evaluate(() =>
         [
           ...document.querySelectorAll<HTMLElement>(
-            'button, a.button, .link-button, .back a, .cook-head > a, .timer-chip, .row, summary, .quick-links a, .chef-card, .usual-item, .check-label, .rating, .price-button, .plan-row a.row-title',
+            'button, a.button, .link-button, .back a, .cook-head > a, .timer-chip, .row, summary, .quick-links a, .chef-card, .usual-item, .shelf-plate, .check-label, .rating, .price-button, .plan-row a.row-title',
           ),
         ]
           .filter((element) => element.offsetParent !== null)
@@ -174,39 +174,49 @@ test.describe('moving between screens', () => {
     }
   })
 
-  test('with text at 200%, no screen runs off the side', async ({ page, kitchen }) => {
-    // A phone's largest text setting, as the browser applies it: the root font doubles.
-    await page.addInitScript(() => {
-      document.addEventListener('DOMContentLoaded', () => {
-        document.documentElement.style.fontSize = '200%'
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`with text at 200%, no screen runs off the side (${colorScheme})`, async ({ page, kitchen }) => {
+      // By night the pixel art stands on a white tile, which takes room of its own.
+      await page.emulateMedia({ colorScheme })
+      // A phone's largest text setting, as the browser applies it: the root font doubles.
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          document.documentElement.style.fontSize = '200%'
+        })
       })
+      await kitchen.open('#/recipe/sheet-pan-sausage', { ...SALAD_DONE, plan: ['sheet-pan-sausage'] })
+      const routes = ['#/recipe/sheet-pan-sausage', '#/cook/sheet-pan-sausage/3', '#/shop', '#/chef', '#/kit', '#/pantry', './']
+      for (const route of routes) {
+        await page.goto(route)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+        expect(fits, route).toBe(true)
+      }
+      // Cook mode's buttons, a row each at this size, scroll with the step rather than cover it.
+      await page.goto('#/cook/sheet-pan-sausage/3')
+      await expect(page.locator('.cook-nav')).toHaveCSS('position', 'static')
+      // A running timer's plate and its words fit too.
+      await page.getByRole('button', { name: 'Start 15:00 timer' }).click()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
-    await kitchen.open('#/recipe/sheet-pan-sausage', { ...SALAD_DONE, plan: ['sheet-pan-sausage'] })
-    const routes = ['#/recipe/sheet-pan-sausage', '#/cook/sheet-pan-sausage/3', '#/shop', '#/chef', '#/kit', '#/pantry', './']
-    for (const route of routes) {
-      await page.goto(route)
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
-      expect(fits, route).toBe(true)
-    }
-    // Cook mode's buttons, a row each at this size, scroll with the step rather than cover it.
-    await page.goto('#/cook/sheet-pan-sausage/3')
-    await expect(page.locator('.cook-nav')).toHaveCSS('position', 'static')
-  })
+  }
 
-  test('zoomed far in, no screen runs off the side', async ({ page, kitchen }) => {
-    await page.setViewportSize({ width: 195, height: 422 })
-    await kitchen.open('#/recipe/sheet-pan-sausage', { ...SALAD_DONE, plan: ['sheet-pan-sausage'] })
-    const routes = ['#/recipe/sheet-pan-sausage', '#/cook/sheet-pan-sausage/3', '#/shop', '#/chef', '#/kit', '#/pantry', '#/recipe/chicken-pan-sauce', './']
-    for (const route of routes) {
-      await page.goto(route)
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
-      expect(fits, route).toBe(true)
-    }
-    // The suggestion's plate sits above the dish's name, which gets the whole width rather than break mid-word.
-    const plate = await page.locator('.tray > .plate').boundingBox()
-    const title = await page.locator('.tray-title').boundingBox()
-    expect(plate !== null && title !== null && plate.y + plate.height <= title.y).toBe(true)
-  })
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`zoomed far in, no screen runs off the side (${colorScheme})`, async ({ page, kitchen }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.setViewportSize({ width: 195, height: 422 })
+      await kitchen.open('#/recipe/sheet-pan-sausage', { ...SALAD_DONE, plan: ['sheet-pan-sausage'] })
+      const routes = ['#/recipe/sheet-pan-sausage', '#/cook/sheet-pan-sausage/3', '#/shop', '#/chef', '#/kit', '#/pantry', '#/recipe/chicken-pan-sauce', './']
+      for (const route of routes) {
+        await page.goto(route)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+        expect(fits, route).toBe(true)
+      }
+      // The suggestion's plate sits above the dish's name, which gets the whole width rather than break mid-word.
+      const plate = await page.locator('.tray > .plate').boundingBox()
+      const title = await page.locator('.tray-title').boundingBox()
+      expect(plate !== null && title !== null && plate.y + plate.height <= title.y).toBe(true)
+    })
+  }
 })

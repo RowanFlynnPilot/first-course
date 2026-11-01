@@ -11,32 +11,28 @@ function log(recipeId: string, rating: Rating): CookLog {
 }
 
 describe('the after-cook notice', () => {
-  it('reports XP, the level-up, skills and what opened up on a first good cook', () => {
+  it('leads with the cooking, then the figures, on a first good cook', () => {
     const notice = cookNotice(recipeById('chopped-salad'), [], log('chopped-salad', 2), 'Remy', ESTIMATES)
-    expect(notice.xpBefore).toBe(0)
-    expect(notice.lines).toEqual([
-      'Chopped salad with lemon vinaigrette: Decent. +180 XP. Level 2.',
-      'Kept $16.76 by not ordering.',
-      'Learned knife basics and seasoning to taste.',
-    ])
+    expect(notice).toMatchObject({ cookedId: 'chopped-salad', rating: 2 })
+    expect(notice.cooking).toEqual(['Learned knife basics and seasoning to taste.'])
+    expect(notice).toMatchObject({ xp: 180, xpBefore: 0, levelUp: 2, keptCents: 1676, standing: [] })
     // What opened up is a list of recipes, so the menu can link each one.
     expect(notice.readyNow.map((recipe) => recipe.id)).toEqual(['sheet-pan-sausage'])
-    expect(notice).toMatchObject({ levelUp: 2, promotion: null, badges: ['first-cook'], usualUnlocked: [] })
+    expect(notice).toMatchObject({ promotion: null, badges: ['first-cook'], usualUnlocked: [] })
   })
 
   it('says what a rough cook still owes', () => {
     const notice = cookNotice(recipeById('soft-scrambled-eggs'), [], log('soft-scrambled-eggs', 1), 'Remy', ESTIMATES)
-    expect(notice.lines[0]).toBe('Soft scrambled eggs on toast: Rough. +10 XP.')
-    expect(notice.lines).toContain('Cook it again at Decent or better to learn heat control.')
+    expect(notice).toMatchObject({ rating: 1, xp: 10, levelUp: null })
+    expect(notice.cooking).toEqual(['Cook it again at Decent or better to learn heat control.'])
   })
 
-  it('names the promotion with the chef’s name', () => {
+  it('names the promotion with the chef’s name, after the cooking', () => {
     // 280 XP before; the next good cook crosses 300, which is level 3 and prep cook.
     const before = [log('chopped-salad', 2), log('soft-scrambled-eggs', 2)]
     const notice = cookNotice(recipeById('sheet-pan-sausage'), before, log('sheet-pan-sausage', 2), 'Remy', ESTIMATES)
-    expect(notice.lines[0]).toBe('Sheet-pan sausage and vegetables: Decent. +100 XP. Level 3.')
-    expect(notice.lines[1]).toBe('Remy is promoted to prep cook.')
-    expect(notice).toMatchObject({ levelUp: 3, promotion: 1 })
+    expect(notice.cooking).toEqual(['Learned roasting.'])
+    expect(notice).toMatchObject({ xp: 100, levelUp: 3, promotion: 1, standing: ['Remy is promoted to prep cook.'] })
   })
 
   it('names what a good cook opened up', () => {
@@ -56,14 +52,15 @@ describe('the after-cook notice', () => {
   it('announces mastery and the end of XP for a recipe', () => {
     const eggs = recipeById('soft-scrambled-eggs')
     const two = [log(eggs.id, 2), log(eggs.id, 2)]
-    expect(cookNotice(eggs, two, log(eggs.id, 3), 'Remy', ESTIMATES).lines).toContain('Soft scrambled eggs on toast is mastered.')
+    expect(cookNotice(eggs, two, log(eggs.id, 3), 'Remy', ESTIMATES).cooking).toContain('Soft scrambled eggs on toast is mastered.')
     const five = [...two, log(eggs.id, 3), log(eggs.id, 3), log(eggs.id, 3)]
     // A Nailed it still beats one of the two Decents among the best five: tier 1, 30 for 20.
-    expect(cookNotice(eggs, five, log(eggs.id, 3), 'Remy', ESTIMATES).lines[0]).toBe('Soft scrambled eggs on toast: Nailed it. +10 XP.')
+    expect(cookNotice(eggs, five, log(eggs.id, 3), 'Remy', ESTIMATES)).toMatchObject({ xp: 10, standing: [] })
     const nailedFive = Array.from({ length: 5 }, () => log(eggs.id, 3))
-    expect(cookNotice(eggs, nailedFive, log(eggs.id, 3), 'Remy', ESTIMATES).lines[0]).toBe(
-      "Soft scrambled eggs on toast: Nailed it. No XP this time: a recipe’s best 5 cooks count, and this one did not beat them.",
-    )
+    expect(cookNotice(eggs, nailedFive, log(eggs.id, 3), 'Remy', ESTIMATES)).toMatchObject({
+      xp: 0,
+      standing: ['No XP this time: a recipe’s best 5 cooks count, and this one did not beat them.'],
+    })
   })
 
   it('names an extra the cook just earned', () => {
@@ -77,15 +74,16 @@ describe('the after-cook notice', () => {
     const before = [log('smash-cheeseburger', 2), log('onion-melt', 2)]
     const notice = cookNotice(recipeById('oven-fries-aioli'), before, log('oven-fries-aioli', 2), 'Remy', ESTIMATES)
     expect(notice.usualUnlocked.map((recipe) => recipe.id)).toEqual(['double-smash-burger'])
-    expect(notice.lines.some((line) => line.includes('Double smash burger'))).toBe(false)
+    expect([...notice.cooking, ...notice.standing].some((line) => line.includes('Double smash burger'))).toBe(false)
+    expect(notice.readyNow.some((recipe) => recipe.tier === 5)).toBe(false)
   })
 
   it('names only the badges this cook earned', () => {
     const before = [log('chopped-salad', 2)]
     const notice = cookNotice(recipeById('chopped-salad'), before, log('chopped-salad', 3), 'Remy', ESTIMATES)
     expect(notice.badges).toEqual(['nailed-it'])
-    // The first line names the rating; no line repeats the badge.
-    expect(notice.lines.slice(1).some((line) => line.includes('Nailed it'))).toBe(false)
+    // The rating names itself; no line repeats the badge.
+    expect([...notice.cooking, ...notice.standing].some((line) => line.includes('Nailed it'))).toBe(false)
     expect(notice.levelUp).toBeNull()
   })
 })

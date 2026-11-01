@@ -44,13 +44,24 @@ export function PixelArt({
     >
       {frames.map((rows, frame) => (
         <g key={frame} className={`pixel-frame pixel-frame-${frame}`}>
-          {[...shapes(rows, palette, label)].map(([fill, d]) => (
-            <path key={fill} d={d} fill={fill} />
-          ))}
+          <PixelShapes rows={rows} palette={palette} label={label} />
         </g>
       ))}
     </svg>
   )
+}
+
+/** The pixels of one frame as SVG paths, for art drawn inside another SVG (a dish on its plate). */
+export function PixelShapes({
+  rows,
+  palette,
+  label,
+}: {
+  rows: readonly string[]
+  palette: Readonly<Record<string, string>>
+  label: string
+}) {
+  return [...shapes(rows, palette, label)].map(([fill, d]) => <path key={fill} d={d} fill={fill} />)
 }
 
 // One path per color, made of a rectangle for each horizontal run of it. The

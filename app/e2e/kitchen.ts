@@ -62,6 +62,10 @@ export const test = base.extend<{ kitchen: Kitchen }>({
 /** Signed in, chef named Remy, nothing cooked. */
 export const FRESH: Seed = {}
 
+/** Safari on an iPhone, for what cook mode offers only there (the iPhone’s own timer). */
+export const IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1'
+
 /** The salad cooked once at Decent: knife basics and seasoning learned, the sheet pan open. */
 export const SALAD_DONE: Seed = { logs: [{ recipe: 'chopped-salad', rating: 2 }] }
 
@@ -139,6 +143,22 @@ export function cookNotice(page: Page) {
   return page.getByRole('region', { name: 'This cook' })
 }
 
+/** The notice's sentences, in order: what the cooking did, then why no XP or a promotion, an extra, the kit. */
 export function noticeLines(page: Page) {
-  return cookNotice(page).locator('.notice-lines > li')
+  return cookNotice(page).locator('.notice-line')
+}
+
+/** The head of the notice: the dish and its rating ("Chopped salad with lemon vinaigrette: Decent"). */
+export function noticeDish(page: Page) {
+  return cookNotice(page).locator('.notice-dish')
+}
+
+/** The notice's figures, each as shown: "+180", a new level, "$16.76". */
+export function noticeFigures(page: Page) {
+  return cookNotice(page).locator('.notice-figures dd')
+}
+
+/** A recipe's row in the menu's courses and the usual, not its plate on the shelf above. */
+export function menuRow(page: Page, name: RegExp) {
+  return page.locator('section.section').getByRole('link', { name })
 }

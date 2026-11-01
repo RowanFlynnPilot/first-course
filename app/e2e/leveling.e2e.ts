@@ -1,5 +1,5 @@
 import type { SeedLog } from './fakeSupabase'
-import { cookNotice, expect, noticeLines, rateAndSave, test } from './kitchen'
+import { cookNotice, expect, menuRow, noticeDish, noticeFigures, noticeLines, rateAndSave, test } from './kitchen'
 
 // 280 XP: one more good cook of the sheet pan (+100) crosses 300, level 3, prep cook.
 const ALMOST_PREP_COOK: readonly SeedLog[] = [
@@ -34,7 +34,9 @@ test.describe('leveling up', () => {
     await beat.getByRole('button', { name: 'Back to the menu' }).click()
     await expect(beat).toHaveCount(0)
     await expect(page.locator('main.page')).not.toHaveAttribute('inert')
-    await expect(noticeLines(page).nth(1)).toHaveText('Remy is promoted to prep cook.')
+    // The cooking first, then the figures and what they mean: the new level, and the promotion.
+    await expect(noticeLines(page)).toContainText(['Learned roasting.', 'Remy is promoted to prep cook.'])
+    await expect(noticeFigures(page)).toHaveText(['+100', '3', '$35.62'])
     await expect(page.locator('.chef-card-levelup')).toContainText('Level 3 prep cook')
   })
 
@@ -80,9 +82,11 @@ test.describe('leveling up', () => {
     expect(plate[0]).toBe(plate[1])
     await beat.getByRole('button', { name: 'Back to the menu' }).click()
     // Behind the moment the menu is hidden from assistive tech, so the notice is read only now.
-    await expect(noticeLines(page).first()).toHaveText(/^Oven fries with garlic aioli: Decent\./)
+    await expect(noticeDish(page)).toHaveText('Oven fries with garlic aioli: Decent')
     await expect(cookNotice(page)).not.toContainText('Double smash burger with oven fries')
-    await expect(page.getByRole('link', { name: /Double smash burger/ })).toContainText('In reach. Cook it any time')
+    await expect(menuRow(page, /Double smash burger/)).toContainText('In reach. Cook it any time')
+    // On its plate, in color now, on the shelf and in the usual.
+    await expect(page.getByRole('link', { name: 'Double smash burger with oven fries: ready to cook' })).toBeVisible()
   })
 })
 

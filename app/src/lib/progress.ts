@@ -5,7 +5,7 @@ import { RECIPES, recipeById } from '../curriculum/recipes'
 import type { TechniqueId } from '../curriculum/techniques'
 import { skillList } from './format'
 import type { Bought, Groceries } from './freshness'
-import type { Recipe, RecipeContent } from '../curriculum/types'
+import type { Recipe, RecipeContent, Tier } from '../curriculum/types'
 
 export type Rating = 1 | 2 | 3
 
@@ -107,6 +107,26 @@ export function recipeState(recipe: Recipe, logs: readonly CookLog[]): RecipeSta
   if (record === undefined) return 'ready'
   if (record.good >= MASTERED_COOKS && record.nailed) return 'mastered'
   return 'cooked'
+}
+
+/** How far along a course is: its recipes, the skills it teaches in menu order, and which of them are learned. */
+export interface CourseProgress {
+  readonly recipes: readonly Recipe[]
+  readonly skills: readonly TechniqueId[]
+  readonly learned: readonly TechniqueId[]
+}
+
+export function courseProgress(tier: Tier, logs: readonly CookLog[]): CourseProgress {
+  const { learned } = progressOf(logs)
+  const recipes = RECIPES.filter((recipe) => recipe.tier === tier)
+  const skills = recipes.flatMap((recipe) => recipe.teaches)
+  return { recipes, skills, learned: skills.filter((technique) => learned.has(technique)) }
+}
+
+/** Dishes of the usual cooked at least once, at any rating: the usual's count on the shelf. */
+export function usualCooked(logs: readonly CookLog[]): number {
+  const { records } = progressOf(logs)
+  return RECIPES.filter((recipe) => recipe.tier === 5 && records.has(recipe.id)).length
 }
 
 /** A recipe rests this many days after a cook before the menu suggests it again. */

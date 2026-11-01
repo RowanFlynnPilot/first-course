@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test'
 import { RECIPES, recipeById } from '../src/curriculum/recipes'
 import type { Seed } from './fakeSupabase'
-import { rateAndSave, SALAD_DONE, test } from './kitchen'
+import { IPHONE, rateAndSave, SALAD_DONE, test } from './kitchen'
 
 // What the phone shows (390x844), and the whole page.
 async function shoot(page: Page, name: string) {
@@ -254,6 +254,132 @@ test('edit chef', async ({ page, kitchen }) => {
   await page.getByRole('heading', { name: 'Change your chef' }).waitFor()
   await shoot(page, 'edit-chef')
 })
+
+/** Partway through the first two courses, a usual dish in sight: the shelf with something on it. */
+const MIDWAY: Seed = {
+  logs: [
+    { recipe: 'chopped-salad', rating: 2 },
+    { recipe: 'chopped-salad', rating: 3 },
+    { recipe: 'chopped-salad', rating: 2 },
+    { recipe: 'soft-scrambled-eggs', rating: 2 },
+    { recipe: 'soft-scrambled-eggs', rating: 2 },
+    { recipe: 'grilled-cheese', rating: 1 },
+    { recipe: 'sheet-pan-sausage', rating: 2 },
+    { recipe: 'aglio-e-olio', rating: 2 },
+    { recipe: 'marinara-pasta', rating: 2 },
+  ],
+}
+
+test('menu, midway: the shelf', async ({ page, kitchen }) => {
+  await kitchen.open('./', MIDWAY)
+  await shoot(page, 'menu-midway')
+})
+
+test('the usual in reach, on the shelf and the menu', async ({ page, kitchen }) => {
+  const everything = RECIPES.filter((recipe) => recipe.tier < 4).map((recipe) => ({ recipe: recipe.id, rating: 2 as const }))
+  await kitchen.open('./', { logs: [...everything, { recipe: 'double-smash-burger', rating: 3 }] })
+  await shoot(page, 'menu-usual')
+})
+
+test('cook mode: a timer that is up, and a long step’s smaller plate', async ({ page, kitchen }) => {
+  await page.clock.install({ time: new Date('2026-10-03T18:00:00-05:00') })
+  await kitchen.open('#/cook/sheet-pan-sausage/3', SALAD_DONE)
+  await page.getByRole('button', { name: /Start .* timer/ }).click()
+  await page.clock.fastForward('16:00')
+  await page.getByText('Time is up', { exact: true }).waitFor()
+  await page.getByText('Step 3 of 8').click()
+  await shoot(page, 'cook-timer-up')
+})
+
+test.describe('on an iPhone', () => {
+  test.use({ userAgent: IPHONE })
+
+  test('cook mode: the iPhone’s own timer', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/sheet-pan-sausage/3', SALAD_DONE)
+    await page.getByRole('button', { name: /Start .* timer/ }).click()
+    await page.getByText('Set it up once').click()
+    await shoot(page, 'cook-iphone-timer')
+  })
+})
+
+// Navy enamel: the same app by night (prefers-color-scheme: dark).
+test.describe('by night', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('menu, midway', async ({ page, kitchen }) => {
+    await kitchen.open('./', MIDWAY)
+    await shoot(page, 'dark-menu-midway')
+  })
+
+  test('menu, after a cook', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/sheet-pan-sausage/log', COOKED)
+    await page.getByRole('radio', { name: /^Decent/ }).check()
+    await shoot(page, 'dark-log')
+    await page.getByRole('button', { name: 'Save this cook' }).click()
+    await page.waitForTimeout(1500)
+    await shoot(page, 'dark-menu-after-cook')
+  })
+
+  test('recipe, cook mode and its timer', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/sheet-pan-sausage', SALAD_DONE)
+    await shoot(page, 'dark-recipe')
+    await page.goto('#/cook/sheet-pan-sausage/3')
+    await page.getByRole('button', { name: /Start .* timer/ }).click()
+    await shoot(page, 'dark-cook-timer')
+  })
+
+  test('chef sheet', async ({ page, kitchen }) => {
+    await kitchen.open('#/chef', MIDWAY)
+    await shoot(page, 'dark-chef')
+    await page.getByRole('heading', { name: 'Badges' }).evaluate((heading) => heading.scrollIntoView())
+    await page.screenshot({ path: 'screens/dark-chef-badges.png', scale: 'css', animations: 'disabled' })
+  })
+
+  test('this week', async ({ page, kitchen }) => {
+    await kitchen.open('#/shop', {
+      logs: [{ recipe: 'chopped-salad', rating: 2 }],
+      plan: ['chopped-salad', 'sheet-pan-sausage'],
+      pantry: ['kosher-salt'],
+      checks: ['lemon', 'tomato'],
+      kit: ['chefs-knife', 'cutting-board'],
+    })
+    await shoot(page, 'dark-shop')
+  })
+
+  test('a dish of the usual in reach', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/oven-fries-aioli/log', {
+      logs: [
+        { recipe: 'chopped-salad', rating: 2 },
+        { recipe: 'sheet-pan-sausage', rating: 2 },
+        { recipe: 'smash-cheeseburger', rating: 2 },
+        { recipe: 'onion-melt', rating: 2 },
+      ],
+    })
+    await rateAndSave(page, 'Decent')
+    await page.getByRole('dialog').waitFor()
+    await shoot(page, 'dark-beat-usual')
+  })
+})
+
+// A phone's largest text setting: the root font doubles. By day and by night.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`text at 200% (${colorScheme})`, async ({ page, kitchen }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.style.fontSize = '200%'
+      })
+    })
+    const prefix = colorScheme === 'dark' ? 'dark-' : ''
+    await kitchen.open('./', MIDWAY)
+    await shoot(page, `${prefix}large-menu`)
+    await page.goto('#/chef')
+    await shoot(page, `${prefix}large-chef`)
+    await page.goto('#/cook/sheet-pan-sausage/3')
+    await page.getByRole('button', { name: /Start .* timer/ }).click()
+    await shoot(page, `${prefix}large-cook-timer`)
+  })
+}
 
 test('error', async ({ page, kitchen }) => {
   kitchen.expectErrorScreen()
