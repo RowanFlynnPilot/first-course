@@ -193,9 +193,8 @@ test.describe('weak signal and other devices', () => {
 
     kitchen.backend.failNext('cook_logs', 'GET', 'The kitchen is closed')
     await awayFor(page, 11)
-    await expect(page.getByRole('alert')).toHaveText(
-      'Could not catch up with your other devices: Could not load your cook log: The kitchen is closed',
-    )
+    // As of the load the page opened with, at six.
+    await expect(page.getByRole('alert')).toHaveText('Your kitchen as of 6:00 PM. Could not load your cook log: The kitchen is closed')
     // What was on screen stays.
     await expect(page.locator('.kept')).toHaveText('$0.00 kept by cooking')
     await page.getByRole('button', { name: 'Try again' }).click()
