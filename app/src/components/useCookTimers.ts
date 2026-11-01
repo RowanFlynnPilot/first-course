@@ -13,9 +13,14 @@
 // A phone only plays sound after a tap on the page. Starting a timer is a
 // tap. After a reload there has been no tap yet, so the screen asks for one,
 // and a timer that runs out first rings once at that tap.
+//
+// With reading aloud on (lib/speech.ts), what a check finds is also said, in
+// the status's words, once the beeps are over; the same taps that turn the
+// sound on wake the voice, and the tap that ends a ring stops the words.
 
 import { useEffect, useRef, useState } from 'react'
 import { listOf } from '../lib/format'
+import { sayAfter, stopSpeaking, wakeSpeech } from '../lib/speech'
 import { clearTimers, dueTimers, loadTimers, saveTimers, shownTimers, stopped, type Timers } from '../lib/timers'
 
 const TICK_MS = 250
@@ -98,7 +103,8 @@ function ended(timers: Timers, labels: readonly string[]): Timers {
   )
 }
 
-export function useCookTimers(owner: string, recipeId: string, plan: TimerPlan) {
+/** `aloud`: the cook turned on reading aloud (lib/speech.ts). */
+export function useCookTimers(owner: string, recipeId: string, plan: TimerPlan, aloud: boolean) {
   // A timer the recipe no longer has (a revision renamed it mid-cook) is left out: no step can show it.
   const [timers, setTimers] = useState<Timers>(() =>
     Object.fromEntries(Object.entries(loadTimers(localStorage, owner, recipeId)).filter(([label]) => label in plan)),
@@ -114,6 +120,7 @@ export function useCookTimers(owner: string, recipeId: string, plan: TimerPlan) 
   // The tick reads the latest timers and plan without restarting itself on every change.
   const latest = useRef(timers)
   const latestPlan = useRef(plan)
+  const latestAloud = useRef(aloud)
   // When the last ring played, and when each timer's ringing began, on this page load.
   const lastRing = useRef(0)
   const ringingSince = useRef(new Map<string, number>())
@@ -132,6 +139,9 @@ export function useCookTimers(owner: string, recipeId: string, plan: TimerPlan) 
   useEffect(() => {
     latestPlan.current = plan
   }, [plan])
+  useEffect(() => {
+    latestAloud.current = aloud
+  }, [aloud])
 
   useEffect(() => {
     // A phone suspends audio while the page is hidden; wake it, and ring only
@@ -163,11 +173,13 @@ export function useCookTimers(owner: string, recipeId: string, plan: TimerPlan) 
       }
       return due
     }
-    /** One message for everything a check found, so a ring and a stir at once are both read. */
+    /** One message for everything a check found, so a ring and a stir at once are both read, and heard. */
     function say(text: string) {
       setAnnouncement(text)
       window.clearTimeout(unsay.current)
       unsay.current = window.setTimeout(() => setAnnouncement(''), SAID_FOR_MS)
+      // After the beeps, which a voice would be lost under.
+      if (latestAloud.current) sayAfter(text, RING_MS)
     }
     function check() {
       const at = Date.now()
@@ -228,6 +240,13 @@ export function useCookTimers(owner: string, recipeId: string, plan: TimerPlan) 
     // One tap fires several of these; the first that wakes the sound does the
     // work and the rest find nothing left to do.
     function onTap() {
+      if (latestAloud.current) {
+        // The cook is looking: a tap that ends a ring ends its words too. Decided now, not once the sound
+        // wakes, so the words of a step this same tap moves on to (Next step) are not cut off.
+        const at = Date.now()
+        if (dueTimers(shownTimers(latest.current, at), at).length > 0) stopSpeaking()
+        wakeSpeech()
+      }
       const audio = (sharedAudio ??= new AudioContext())
       audio
         .resume()
@@ -277,8 +296,9 @@ export function useCookTimers(owner: string, recipeId: string, plan: TimerPlan) 
     /** Why the phone would not play the ring, if it would not. */
     soundError,
     start(label: string, seconds: number) {
-      // Created on this tap, which is what lets the phone play the ring later.
+      // Created on this tap, which is what lets the phone play the ring later, and say its words.
       sharedAudio ??= new AudioContext()
+      if (aloud) wakeSpeech()
       setSoundOn(true)
       // The clock may have been resting with no timer on screen: start it from now.
       setNow(Date.now())
