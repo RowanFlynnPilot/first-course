@@ -24,6 +24,12 @@ things they currently order. Built so far:
   what was, when to cook bought meat by and "I froze it", what is ready
   tonight, leftovers and how to reheat them, stir reminders, and a cook the
   phone interrupted coming back, timers and all.
+- **Round 11 (October 31, 2026).** Teaching after the cook (what Nailed it
+  looks like, what went wrong and its fix on the next cook, welcome back),
+  the shelf, the usual's dishes on their plates, the timer plate, the
+  plated after-cook notice, the line-up, a navy night theme, opening with
+  no signal (an app-shell service worker and the kitchen kept on the
+  phone), cook mode read aloud, and the iPhone's own timer.
 
 Read `CLAUDE.md` for the brief, the locked decisions and how everything works
 before changing anything.
@@ -54,7 +60,7 @@ cd C:\Users\rpfly\Projects\first-course; npx supabase link --project-ref <your-p
 npx supabase db push
 ```
 
-Applies ten migrations, each with explicit grants and row-level security so
+Applies eleven migrations, each with explicit grants and row-level security so
 a cook touches only their own rows:
 
 - `00001_phase1_foundation.sql`: the cook log
@@ -76,6 +82,8 @@ a cook touches only their own rows:
 - `00010_kit_at_the_register.sql`: Done shopping puts the kit checked off in
   the store into the kit, a new function is callable only by those granted
   it, and the unused `grocery_checks` table is shut
+- `00011_what_went_wrong.sql`: what went wrong on a cook (`troubles`), and
+  changing it. Push it before the round 11 app deploys
 
 If earlier migrations are already pushed, the same command applies only the
 new ones. `npx supabase db push --dry-run` shows which first.
@@ -129,16 +137,18 @@ npm run screens
 
 The deploy workflow runs these, and nothing deploys unless all pass:
 
-- [x] `npm test`: 200 unit tests. The curriculum's graph rules, raw-meat
+- [x] `npm test`: 233 unit tests. The curriculum's graph rules, raw-meat
       safety, burners turned off, the stove fan, knives to the dish rack,
       step length, the serial comma and names without commas, cans and rice
-      and beginner times, XP and levels,
-      costs and corrected prices, the grocery list and the cart, the kit,
-      timers, the streak, the badges, and errors in plain words.
+      and beginner times, every recipe's Nailed it cues and troubles, XP and
+      levels, costs and corrected prices, the grocery list and the cart, the
+      kit, timers, the streak, the badges, the kitchen kept on the phone,
+      the service worker's routes, words read aloud, and errors in plain
+      words.
 - [x] `npx tsc -b`, the type check.
 - [x] `npm run lint`, where a warning fails like an error.
 - [x] `npm run build`.
-- [x] `npm run e2e`: 237 tests that drive the built app at phone size against
+- [x] `npm run e2e`: 271 tests that drive the built app at phone size against
       a fake Supabase that enforces the real grants. They cover:
   - signing in and up, a password reset, an expired or forged email link, a
     link that asks before it signs in, creating
@@ -166,6 +176,14 @@ The deploy workflow runs these, and nothing deploys unless all pass:
   - changing and deleting a cook
   - promotions, the usual's moments, badges, the streak and reduced motion
   - the manifest and icons, and the error screens
+  - what went wrong and its fix on the next cook, and welcome back after
+    three weeks away
+  - the shelf, the usual's dishes on their plates, the timer plate, the
+    plated notice, the line-up, and WCAG AA contrast on nine screens and
+    the notice by day and by night
+  - opening with no signal: the kept kitchen, the kept page, catching up,
+    a sign-in past its hour, and sign-out forgetting the kitchen
+  - reading aloud, and the iPhone's own timer link and its setup steps
 
 ### On a real phone, with the deployed site
 
@@ -191,9 +209,23 @@ These need hardware, a kitchen, or a store:
 - [ ] A simmer with a timer (the marinara's sauce) beeps softly and says
       "stir it now" every 5 minutes, even on a later step, without pausing a
       podcast; "Stirred" clears it.
-- [ ] Open the installed app with no signal (airplane mode) more than an
-      hour after you last used it: it says "No connection", not "Sign in",
-      and opens your kitchen by itself once signal is back.
+- [ ] Open the installed app once with signal, then turn on airplane mode,
+      close the app from the app switcher and reopen it: it opens on your
+      kitchen and says "Your kitchen as of …". Check the list off, then
+      turn signal back on: it catches up by itself.
+- [ ] Do the same more than an hour after you last used it: it opens your
+      kitchen and says the sign-in needs signal to renew, never "Sign in",
+      and catches up once signal is back.
+- [ ] Turn on "Read steps and timers aloud" in cook mode, in the installed
+      app: each Next step is read out, and a timer's words come after its
+      beeps. Check it with the silent switch on, and what a podcast does.
+- [ ] On an iPhone, build the Shortcut from "Set it up once" under a long
+      timer, then tap "Also start the iPhone's timer": Shortcuts asks to
+      open, the Clock timer matches (900 taken as seconds), and the small
+      arrow brings you back. Lock the phone: the Clock timer rings. Note
+      whether each tap adds another Clock timer.
+- [ ] With the phone's dark mode on, the app is navy enamel, the plates
+      and the pixel art stand on white, and the status bar matches.
 - [ ] Turn the phone on its side in cook mode: the installed app turns too.
 - [ ] The sprite and the badges are square and crisp, not blurry.
 - [ ] The idle bob, the level-up hop and the promotion moment feel right,

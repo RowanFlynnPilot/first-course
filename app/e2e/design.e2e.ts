@@ -258,7 +258,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         if (route.startsWith('#/cook/sheet-pan-sausage/3')) await page.getByRole('button', { name: 'Start 15:00 timer' }).click()
         expect(await lowContrast(page), route).toEqual([])
       }
-      // The notice, the timer that is up, and a full-screen moment.
+      // The after-cook notice.
       await page.goto('#/cook/oven-fries-aioli/log')
       await rateAndSave(page, 'Decent')
       await expect(cookNotice(page)).toBeVisible()

@@ -90,7 +90,7 @@
 }
 
 /* Navy enamel, by night: the page turns navy, its lines and links light cobalt; the plates stay white
-   enamel with a cobalt rim. Every text color clears 4.5:1 on both --enamel and --plate (navigation.e2e.ts
+   enamel with a cobalt rim. Every text color clears 4.5:1 on both --enamel and --plate (design.e2e.ts
    checks the screens). */
 @media (prefers-color-scheme: dark) {
   :root {

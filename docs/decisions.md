@@ -121,7 +121,30 @@ with shrimp, sandwich bread with soy, coconut not a tree nut since the
 FDA's January 2025 guidance, refined oils exempt) are explained in
 ingredients.ts. Pad thai's peanuts go on the side for anyone who avoids them.
 
+### Teach, not just track (Rowan's call, October 31, 2026)
+
+Until round 11 a cook kept a rating and a note, and only the note came back
+(on step 0). Rowan chose, from the learning and motivation review, to teach
+from the log. Every recipe carries `nailedIt` cues, shown beside the
+ratings, so the rating matches the plate rather than a guess at what
+Nailed it means; and 3 to 5 `troubles`, asked about on a Rough or Decent
+cook and shown the next time, each fix on the step where it is decided,
+where the cook can act on it. The notes field became "One thing to do
+differently next time", a plan rather than a diary. Two smaller pieces came
+with it: "Welcome back" after three weeks away, since the streak may be
+gone but what was learned is not, and the road to a dish of the usual (each
+skill, its teacher, the day) in its moment, so the dish reads as earned,
+cook by cook.
+
 ## The menu's suggestion and the plan
+
+### The shelf before the suggestion, but not before the first cook (October 31, 2026)
+
+The shelf ("The menu so far") shows the whole skill tree at a glance, so
+it sits under the chef card, above the suggestion. Before the first cook it
+goes below the suggestion, Tonight and the leftovers instead, for the reason
+the usual moves above the First course: a beginner meets what they can cook
+before 31 plates, nearly all of them locked.
 
 ### What to cook next (Rowan's call, October 6, 2026)
 
@@ -253,6 +276,37 @@ decisions at Rowan's request.
 Yolk on every notice had stopped meaning anything, so a plain notice is
 `.notice-info`, with a cobalt edge.
 
+### Look like itself (Rowan's call, October 31, 2026)
+
+From the design review, Rowan chose to spend more on the app's two
+signatures, the plate and the chef, so it looks like itself: the shelf, so
+the whole skill tree shows at a glance before the cook scrolls into it;
+the usual's dishes drawn on their plates (the badge symbols, grey until in
+reach), so what the menu builds toward shows from day one; the running
+timer as a plate; the after-cook notice plated, the dish first and the
+figures set apart; the kitchen ladder as a line-up, the ranks ahead in
+silhouette; a yolk that reads as an egg, with a shade and a highlight; and
+figures in the display face, since Atkinson's slashed zero reads like code.
+With the dishes, pixel art is three things, the chef, the badges and the
+usual's dishes, in one palette.
+
+### Navy enamel by night (Rowan's call, October 31, 2026)
+
+The page was pinned to light (`color-scheme: light only`), because the
+enamel and the pixel art were drawn for a light page, so a phone in dark
+mode got a white page at dinner time. Rowan chose a night theme of the
+app's own over leaving it light: navy enamel, following the phone's
+setting. The page, its surfaces and its text change, every text color
+checked at 4.5:1 or more on both grounds; the yolk stays the yolk.
+
+### Pixel art on white enamel by night (October 31, 2026)
+
+The sprite and badge palettes are drawn for a light ground: on navy the ink
+outline and the cobalt vanish. Rather than a second palette (and a second
+look for the same chef), the art stands on white enamel by night: the chef
+on a tile, a badge on a disc, the line-up on one strip. The plates stay
+white with a cobalt rim for the same reason, so a plate is always a plate.
+
 ## The cook log and catching up
 
 ### The cook log is editable (October 4, 2026)
@@ -327,7 +381,8 @@ migration changed, and why, is here.
 ### When each went live
 
 00001 to 00005 on October 4, 2026, 00006 and 00007 on October 5, 00008 on
-October 6, and 00009 and 00010 on October 9. A schema dump after 00008
+October 6, and 00009 and 00010 on October 9. 00011 is pending: Rowan pushes
+it before the round 11 app deploys. A schema dump after 00008
 showed `anon` with no table grants, `authenticated` with exactly the grants
 CLAUDE.md describes, and the limits in place.
 
@@ -381,6 +436,34 @@ CLAUDE.md describes, and the limits in place.
   Every grant on `grocery_checks` goes; the table and its rows stay. Why:
   "Why 00010", and "The kit's checks live on the phone too", under The
   shop.
+- **00011**: `cook_logs.troubles text[] not null default '{}'`, the trouble
+  ids of a cook, with update granted (insert already covers the whole
+  table, 00008). Every cook already logged gets none, and an installed app
+  from before inserts without it and updates only the date, rating and
+  notes, so it keeps working. Limits: at most 5, no nulls, each an id
+  `^[a-z0-9]+(-[a-z0-9]+)*$` of at most 40 characters. Why: "Why 00011",
+  and "Teach, not just track", under The curriculum.
+
+### Why 00011 (October 31, 2026)
+
+What went wrong on a cook is stored as the recipe's trouble ids, typed ids
+with no foreign key like `recipe_id`, so the next cook can show each fix on
+its step. The limits are three check constraints and no helper function: a
+function in a check constraint runs with the privileges of the cook writing
+the row ("permission denied for function" on the throwaway stack), so it
+would need an execute grant to `authenticated`, which 00010 gives no new
+function by default, and with one it would be callable through `/rpc`. A
+check constraint cannot hold a subquery, so the format check joins the ids
+with spaces and splits them again: the same array must come back (no id
+holds a space, nothing was a null, no second dimension), and the joined
+string must be ids separated by single spaces, with no run of 41
+characters.
+
+The eleventh review found that 00008's `chefs_extras_format` joins the
+extras the same way without the split check, so an id holding a space, an
+empty id or a null passes. It reaches only the cook's own row, and the app
+throws loading an extra it does not know, so it is harmless today; closing
+it needs a migration of its own.
 
 ### Why 00010 (October 9, 2026)
 
@@ -449,6 +532,7 @@ Row-level security kept every cook to their own rows throughout.
   and every other call the app makes, the 00006 trigger and 00008's limits
   still hold. The harness used the app's own `@supabase/auth-js` and
   `@supabase/postgrest-js`.
+- **00011** (October 31, 2026): on a throwaway stack, 79 checks.
 
 ## Auth and security
 
@@ -545,6 +629,50 @@ forgotten as soon as the next cook began. Each recipe now keeps its own
 (`first-course:cooking:<account>:<recipe>`), and the menu lists each, the
 latest first. "Not cooking it now" asks first while a timer counts.
 
+## The phone
+
+### Opens with no signal: a service worker after all (Rowan's call, October 31, 2026)
+
+CLAUDE.md said "There is no service worker: the app needs the network for
+Supabase anyway, and a cache would serve stale deploys." The cost, which the
+phone capabilities review weighed: a store is where signal is weakest, and a
+phone that had closed the app could not open the list there (the list said
+to share it to Notes first). Rowan bent the rule on one condition, that an online open
+never runs a stale deploy. Both old reasons are answered. The kitchen comes
+from a snapshot kept on the phone (`lib/snapshot.ts`), never from the
+worker's cache, which leaves Supabase alone. The page is asked of the
+server first on every open and names its deploy's hashed scripts, and
+`sw.js` is checked past the browser's cache on every open. Two cases still
+run the kept shell, a page slower than 4 seconds and an offline open that
+later gets signal, each until the next open.
+
+The worker deletes only `first-course-*` caches: the origin,
+`rowanflynnpilot.github.io`, is shared with some forty other sites, and
+cache storage belongs to the origin, so clearing every cache but its own
+would wipe theirs.
+
+The snapshot is drawn while the sign-in is still being read. With a
+sign-in past its hour and no signal, the auth client retries its renewal
+for about 30 seconds before it answers, and the app sat on Loading all that
+time. The account is read from the stored session instead
+(`storedAccount()`), which only picks which of the phone's own kitchens to
+draw; nothing loads until the auth client has the sign-in.
+
+### Read aloud, off by default (Rowan's call, October 31, 2026)
+
+With hands in the food and the phone across the counter, the cook hears
+each step and what a timer says. It is off until turned on, per phone and
+account, because a cook using VoiceOver already hears the steps and the
+timers through cook mode's live regions and would hear everything twice.
+
+### The iPhone's own timer for a locked phone (Rowan's call, October 31, 2026)
+
+No web page can ring from a locked phone, and the app could only say to set
+the phone's own timer. On an iPhone a link can run a Shortcut that starts
+the Clock app's timer, which does ring; the cook builds it once, by seven
+steps in cook mode, under a name that is permanent once shipped. None of it
+has been tried on a device yet (the README lists what to check).
+
 ## Build history
 
 - **Phase 2**, the shop and the kit, was built on October 4, 2026.
@@ -576,3 +704,21 @@ latest first. "Not cooking it now" asks first while a timer counts.
   cook mode's buttons unstuck at 200% text (round 9's rule never applied:
   it came before the rule it overrode), the plate above the dish's name at
   200% zoom, and the tenth read-back's recipe fixes.
+- **The eleventh review** (October 31, 2026): five reviewers who looked
+  forward rather than for bugs (learning and motivation, the field and
+  inspiration, design, phone capabilities, foundations), and Rowan's calls:
+  teach, not just track (the cues, the troubles and migration 00011,
+  welcome back, the road to the usual); look like itself (the shelf, the
+  usual's dishes, the timer plate, the plated notice, the line-up); the
+  iPhone's own timer; navy enamel by night; opening with no signal (the
+  app-shell worker and the kitchen snapshot); cook mode read aloud; and
+  merging the six Dependabot pull requests (react, react-router 8.5.0, the
+  Supabase clients, the dev tools, and two GitHub Actions). The e2e port
+  became settable (`E2E_PORT`). Not built, and left for Rowan, from the
+  foundations reviewer: a domain of the app's own and a custom email sender
+  before any friend can sign up (the built-in sender reaches only the
+  project's team, 2 emails an hour); the free project pausing after 7 idle
+  days; no backups (an export would help); client error reports; CLAUDE.md
+  split into topic files; one file per recipe; a WebKit e2e run; and invite
+  links. CLAUDE.md keeps them under "Security: open items" and "Later,
+  unscheduled".

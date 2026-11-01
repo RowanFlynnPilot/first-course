@@ -53,6 +53,7 @@ Use these words in the UI and in code comments.
 | Rank | Dishwasher, prep cook, line cook, sous chef, head chef, executive chef |
 | Discipline | One of six kinds of skill: prep, pan, pot, oven, sauce, palate |
 | Chef sheet | The `/chef` page: portrait, level, every skill, the kitchen ladder |
+| Trouble | What commonly goes wrong with a recipe ("The eggs went rubbery"), with its fix |
 
 In UI copy say "ordering" or "delivered", never a delivery brand name.
 
@@ -112,27 +113,28 @@ docs/decisions.md              the record behind CLAUDE.md: what changed, when, 
                                and the two Supabase clients each as a group, minor and patch dev
                                tools in one pull request, a major on its own, @types/node held to
                                the Node CI runs (24)
-supabase/migrations/           00001 to 00010, all live: the result is "The schema today", and
+supabase/migrations/           00001 to 00011, 00011 pending: the result is "The schema today", and
                                each one, and why, is under Migrations in docs/decisions.md
 app/
   playwright.config.ts         e2e: phone viewport, its own build against the fake
+  vite.config.ts               the CSP, and appShell(), which builds src/sw/ into sw.js (tsconfig.sw.json)
   e2e/                         fakeSupabase.ts, kitchen.ts (fixture), *.e2e.ts (weeknight.e2e.ts:
                                  Tonight, a cook the phone interrupted, stirring, bought meat and
                                  leftovers; resilience.e2e.ts: no signal, weak signal and other
-                                 devices), screens.e2e.ts
+                                 devices; offline.e2e.ts: opening with none), screens.e2e.ts
   scripts/icons.ts             draws the home-screen icons (npm run icons)
   public/                      icon.svg, manifest.webmanifest, icon-192/512.png, apple-touch-icon.png,
                                fonts/ (the two typefaces, self-hosted, and their licenses)
   index.html                   font preloads, the manifest and the touch icon are linked here
   src/
-    main.tsx                   root + error boundary
+    main.tsx                   root + error boundary; registers the service worker in production
     App.tsx                    auth gate, loads logs + chef + shop, provides the kitchen, routes, scroll, notice
     kitchen.ts                 the kitchen context: userId, chef, logs, shop and their changes (useKitchen)
     database.types.ts          the tables and finish_shopping as types, generated from the migrations
     copy.test.ts               rules about the app's own words, read off the source
     supabase.ts                client; throws if env is missing; reads an email link's result first;
                                  a 15-second limit on every request, no silent retries; linkOwner()
-                                 asks Supabase whose link it is
+                                 asks Supabase whose link it is; storedAccount()
     styles.css                 the whole design system
     curriculum/
       techniques.ts            28 skills, 6 disciplines -> TechniqueId
@@ -142,20 +144,23 @@ app/
       types.ts                 Recipe, RecipeContent, Step, Pairing
       recipes.ts               all 31 recipes, RECIPES, recipeById
       curriculum.test.ts       graph rules the types cannot express
+    sw/                        the service worker: route.ts decides (tested), worker.ts carries it out
     lib/
-      progress.ts              the rules: learned, state, mastery, next, cookable, progressLost
+      progress.ts              the rules: learned, state, mastery, next, cookable, progressLost, troubles
       leftovers.ts             what is left from a recent cook, and what leftover rice can become
       allergens.ts             what a recipe contains of the nine major allergens ("Contains …")
       courses.ts               filing things under the course that first needs them, and its heading
       leveling.ts              the chef: XP, level, rank (and its costume), discipline stats
       streak.ts                weeks in a row with a cook, from cooked_on
       badges.ts                the 31 badges and the rule for each, read off the log
-      notice.ts                what one cook earned: lines, level-up, promotion, badges, the usual
+      notice.ts                what one cook earned: the cooking, the figures, promotion, badges, the usual
       timers.ts                cook-mode timers in localStorage, keyed by label
       cooking.ts               the cooks in progress on this phone, one per recipe, for the menu's
                                  way back to each
       cart.ts                  the cart, kept on this phone until Done shopping (settleCart): see
                                  "The cart lives on the phone"
+      snapshot.ts, speech.ts,  the kitchen as this phone last loaded it; cook mode read aloud; the
+        apple.ts                 iPhone's own timer (appleDevice, shortcutUrl)
       memoryStorage.ts         a Storage for the tests of what the phone keeps
       cost.ts                  cook cost, order cost, kept; packagePriceCents() is the one price read
       grocery.ts               the grocery list: whole packages per store section, checkout total
@@ -170,7 +175,8 @@ app/
       format.ts                money, quantities, dates, lists
       errors.ts                plainMessage(): a Supabase or network error in the app's own words
     components/
-      Plate.tsx                the plate (see Design)
+      Plate.tsx                the plate, and RecipePlate, any recipe's (see Design)
+      Shelf.tsx, TimerPlate.tsx, PhoneTimer.tsx, CookFeedback.tsx (the forms' cues and troubles)
       PixelArt.tsx             draws any pixel art (rows of palette keys) as crisp SVG, with frames
       chefSprites.ts           the six rank sprites as pixel rows, the look options and extras as
                                  patches drawn over them, the idle frames, the palettes
@@ -504,6 +510,13 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   compared with adding it to an order you would place anyway: its menu
   price, fees and tip, and no delivery fee of its own (Rowan's call;
   docs/decisions.md).
+- `nailedIt`: 2 or 3 cues of a Nailed it plate, each a sentence of at most
+  70 characters. `troubles`: 3 to 5 things that commonly go wrong, each an
+  `id` (kebab-case, at most 40 characters, permanent once shipped and pinned
+  in `ids.test.ts`), a `sign` as the cook would say it (at most 40, no full
+  stop), a `fix` (an imperative of at most 120, with a full stop) and the
+  `step` where it is decided, which shows the fix next time (tested). A fix
+  never weakens a safety rule: sooner never means short of a safe temperature.
 - `pairing.principle` is a general rule ("Match acid with acid"), so the
   cook learns how pairing works, not just what to buy.
 - Prefer ingredients that later recipes reuse.
@@ -576,7 +589,11 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   locked too, the locked notice adds "The way there, each cooked at Decent
   or better: …, then this." A course
   whose every recipe is locked says "Opens as you learn … skills".
-- `lastNote` reads the notes itself; everything else above reads `progressOf`.
+- `lastNote` and `lastTroubles` (the latest cook's only) read the log
+  themselves; everything else above reads `progressOf`. `keptTroubles`
+  keeps none for a Nailed it cook. `skillRoad` is each skill a recipe needs,
+  its teacher and the day of its first good cook. `courseProgress` and
+  `usualCooked` count the shelf.
 - `masteryLeft(recipe, logs)` is the one wording of how far a recipe is from
   mastery ("A “Nailed it” masters it."), used by the log form
   (`whatTheRatingDecides`), the recipe page and the menu rows (`rowNote`).
@@ -652,18 +669,20 @@ moments after a cook; other sections point here.
 - The moments come first: a promotion holds the whole screen, then each
   dish of the usual whose skills are now all learned, each until the cook
   taps on ("Next" while another moment follows, "Back to the menu" on the
-  last). The usual never appears as a line in the notice. Only then does
+  last; the usual's lists the road there, `skillRoad`). The usual never
+  appears as a line in the notice. Only then does
   the menu play its own celebration: the level-up hop, the XP bar, the yolk.
   While a moment holds the screen the menu is `inert`, so Tab cannot reach
   what the moment covers.
-- The notice's first line names the dish and the rating ("Sheet-pan sausage
-  and vegetables: Decent. +100 XP."), recipes it unlocked are links, a new
-  extra is named and has "Wear it" when its slot is free ("Swap it in" when
-  not), and the notice offers to add the tools the cook used that are not
-  checked off in the kit.
-- It shows the badges that cook earned (`earnedBadges(after)` minus
-  `earnedBadges(before)`) as their art, whose label names them; the
-  notice's lines do not repeat them.
+- The notice is plated, in this order: the dish's plate at 72px, where the
+  yolk lands, its name and the rating word; what the cooking did
+  (`cooking`: "Learned roasting.", mastery); the figures (`xp`, `levelUp`,
+  `keptCents`); why no XP, or the promotion (`standing`); each recipe it
+  unlocked, a row with its plate; a new extra, with "Wear it" when its slot
+  is free ("Swap it in" when not); the badges that cook earned
+  (`earnedBadges(after)` minus `earnedBadges(before)`), each named under its
+  art; and last, small and muted, the offer to add the tools the cook used
+  that are not checked off in the kit.
 - It is app state, held in `App.tsx`, shown on the menu once and cleared
   when you leave the menu. It is not in the URL or history. The log form
   navigates with `replace`, so Back from the menu can never return to the
@@ -676,21 +695,30 @@ moments after a cook; other sections point here.
 
 Enamelware: a cool white plate with a cobalt rim and one egg yolk.
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| `--enamel` | `#f2f4f1` | Page ground |
-| `--plate` | `#ffffff` | Raised surfaces: the tray, inputs, notices |
-| `--rim` | `#1d3a9e` | Cobalt. Rules, borders, links, primary buttons |
-| `--ink` | `#131a33` | Text |
-| `--muted` | `#566074` | Secondary text (5.7:1 on enamel) |
-| `--steel` | `#76808f` | Locked plates only, never text |
-| `--yolk` | `#f5b81c` | Progress and emphasis. Never text |
-| `--ketchup` | `#c4321f` | The price of ordering, errors, a finished timer |
+| Token | Hex | By night | Use |
+| --- | --- | --- | --- |
+| `--enamel` | `#f2f4f1` | `#0d1531` | Page ground |
+| `--plate` | `#ffffff` | `#172150` | Raised surfaces: the tray, inputs, notices |
+| `--rim` | `#1d3a9e` | `#8ea6ff` | Cobalt. Rules, borders, links, primary buttons |
+| `--ink` | `#131a33` | `#eef1f8` | Text |
+| `--muted` | `#566074` | `#a8b2c8` | Secondary text (5.7:1 on enamel; by night 8.4:1, and 7.2:1 on plate) |
+| `--steel` | `#76808f` | `#7c879c` | Locked plates only, never text |
+| `--yolk` | `#f5b81c` | the same | Progress and emphasis. Never text |
+| `--ketchup` | `#c4321f` | `#ff8a73` | The price of ordering, errors, a finished timer |
 
-Type: **Bricolage Grotesque** (600 to 800) for the wordmark, titles and the
-timer clock. **Atkinson Hyperlegible Next** for everything else, chosen
+By night (`prefers-color-scheme`; Rowan's call, docs/decisions.md), every
+text color clears 4.5:1 on both grounds (`design.e2e.ts`). The drawn enamel
+never changes: `--china` (white), `--cobalt` (`#1d3a9e`) and the `--china-*`
+text colors are the plates, the timer's face and, by night, the stage under
+pixel art (the chef on a tile, a badge on a disc, the line-up on a strip).
+
+Type: **Bricolage Grotesque** (600 to 800) for the wordmark, titles, the
+timer clock, and money, XP and time figures standing on their own
+(`.figure`; Atkinson slashes its zero). **Atkinson Hyperlegible Next** for
+everything else, figures inside a sentence included, chosen
 because cook mode is read from across a counter. Sentence case everywhere. No
-all-caps labels, no monospace. Both are self-hosted: variable woff2 files in
+all-caps labels, no monospace. Headings: `--h2` 1.4375rem, `--h3` 1.25rem.
+Both faces are self-hosted: variable woff2 files in
 `public/fonts` (latin and latin-ext, from Google Fonts, under the SIL Open
 Font License whose text sits beside them), declared in `styles.css`, with the
 latin files preloaded in `index.html`. Nothing from another site blocks the
@@ -699,9 +727,12 @@ app's own and Supabase's.
 
 **The plate is the signature.** `components/Plate.tsx` draws a white plate
 with a cobalt rim. Locked is a dashed steel outline. Each good cook grows the
-yolk in the middle (one, two, three), and mastery adds a yolk ring. A recipe
-with only Rough cooks gets a yolk outline. Spend boldness there and keep the
-rest quiet.
+yolk in the middle (one, two, three), with a `--yolk-shade` crescent and a
+highlight, and mastery adds a yolk ring. A recipe with only Rough cooks
+gets a yolk outline. A dish of the usual has its dish in the well instead
+(`usualDish()`, its badge's symbol, at whole screen pixels per art pixel),
+grey until in reach, then in color; `RecipePlate` draws any recipe's.
+Spend boldness there and keep the rest quiet.
 
 **The chef is a pixel sprite.** A 16-bit console RPG look, with EarthBound
 as the reference Rowan gave: a small front-facing character, 16 pixels wide
@@ -738,7 +769,9 @@ other.
   Badges are 16 pixels too, at 3 on the chef sheet and in the notice.
 - The idle frame (`spriteFrames`) drops everything above the trousers by
   one pixel: the chef dips at the knees, feet planted, same height.
-- Sprites are different heights (the hat grows), so align them by the feet.
+- Sprites are different heights (the hat grows), so align them by the feet:
+  the ladder, under the record, is a line-up of all six on one line, a yolk
+  bar under the rank held (three across with large text).
 
 Other rules:
 
@@ -751,23 +784,24 @@ Other rules:
   `.notice-info`, with a cobalt edge (Rowan's call; docs/decisions.md).
   The sprite uses yolk as a costume color (gloves, neckerchief, gold trim),
   which is the one exception.
-- Pixel art is the chef sprite and the badges (Rowan's call;
-  docs/decisions.md), in the same format and palette: rows of palette keys
-  drawn by `components/PixelArt.tsx`. Badges add two colors to the sprite
-  palette, ketchup (already the app's) and one yolk shade. Do not pixelate
+- Pixel art is the chef sprite, the badges and the usual's dishes (Rowan's
+  call; docs/decisions.md), in the same format and palette: rows of palette
+  keys drawn by `components/PixelArt.tsx`. Badges add two colors to the
+  sprite palette, ketchup (already the app's) and one yolk shade; a rank
+  ahead on the ladder is a silhouette in a locked badge's two greys
+  (`SILHOUETTE_PALETTE`). Do not pixelate
   the rest of the interface or swap in a pixel font.
 - Motion (all answering a saved cook or a standing chef, all off under
   reduced motion; Rowan's call, docs/decisions.md): the yolk lands on the
-  plate just cooked, at the top of the after-cook notice where
-  the cook is looking (`.plate-celebrate`), the XP bar fills from
-  where it was (`.xp-fill`), a level-up hops the chef and pops the level
-  (`.chef-card-levelup`), new badges pop into the notice (`.badge-pop`), the
+  notice's plate, where the cook is looking (`.plate-celebrate`), the XP bar
+  fills from where it was (`.xp-fill`), a level-up hops the chef and pops
+  the level (`.chef-card-levelup`), new badges pop in (`.badge-pop`), the
   full-screen moments fade and rise in (`.beat`), and the chef idles in two
   frames (`.pixels-idle`) on the menu, the chef sheet and the promotion,
-  twice and then still: motion that runs on draws the eye from everything
-  else (WCAG 2.2.2 allows 5 seconds).
-  The ladder and the editor stay still. Keep the rest of the interface
-  still.
+  twice and then still: motion that runs on draws the eye (WCAG 2.2.2
+  allows 5 seconds). One more answers a timer: the timer plate's rim slides
+  second to second (`.timer-left`), stepping under reduced motion. Keep the
+  rest of the interface still, the ladder and the editor included.
 - Mobile first. The page column is 36rem. Tap targets are at least 3rem
   each way, links included: the "Menu" back links and "Leave cook mode" are
   the only exits once the app is installed, so they get the full 3rem too.
@@ -825,13 +859,18 @@ for the seeded plan's list as the page opens (or at `checkedSince`). The
 seeded account's email is long on purpose. Playwright will not tap a control marked
 `aria-disabled`; a test that means a finger's tap passes `force: true`. A
 request to any other site fails the test too. `kitchen.ts` is the fixture
-(`kitchen.open(route, seed)`), the seeds and the shared steps; open a
-seed once per test. A test that jumps the clock (`fastForward`) waits for
+(`kitchen.open(route, seed)`), the seeds and the shared steps (`menuRow()`
+finds a recipe's row, not its shelf plate; `IPHONE` is Safari's user
+agent); open a seed once per test. A test that jumps the clock (`fastForward`) waits for
 the page to load first: the 15-second request limit runs on the page's
 clock, so a jump while the opening reads are out fails them; a test that
 needs the clock past a renewal jumps once, then lets the reads go out on the
-running clock. The deploy workflow runs the suite before the build; a
-failed run keeps its traces as an artifact.
+running clock. Service workers are blocked except in `offline.e2e.ts`, and
+a worker's requests count toward "no other site"; a new `sw.js` cannot be
+staged, so its rules are unit-tested (`src/sw/route.test.ts`). Overflow and
+contrast run by day and by night. `E2E_PORT` sets the port (4183). The
+deploy workflow runs the suite before the build; a failed run keeps its
+traces as an artifact.
 
 ## Things to know before changing them
 
@@ -848,8 +887,16 @@ failed run keeps its traces as an artifact.
   that refuses to play says so in cook mode. Not yet verified on an iPhone.
   A timer of 10 minutes or more says under its clock that the page can ring
   only while it is on screen, so set the phone's own timer too: no web page
-  can ring from a locked phone. The beeps carry no words, so a status says
-  which timer ran out and what to do ("Potatoes: time is up. With oven
+  can ring from a locked phone. On an iPhone or iPad (`lib/apple.ts`; an
+  iPad that says it is a Mac takes touches) it adds "Also start the iPhone's
+  timer", which runs the Shortcut `First Course timer` with the seconds left
+  (`shortcutUrl`), and "Set it up once", its seven steps; the name is
+  permanent once shipped, like timer labels (Rowan's call; unverified on a
+  device, see the README). The running timer is a plate (`TimerPlate`): its
+  label, the clock, "Ends 6:15 PM" (from the stored timer, so blank between
+  Start and the save), a cobalt rim that runs down, all ketchup once the
+  time is up, smaller on a step over 240 characters. The beeps carry no
+  words, so a status says which timer ran out and what to do ("Potatoes: time is up. With oven
   mitts, take the pan out and add the vegetables.", the timer's `done`), and
   which simmer wants stirring, in one message for whatever one check found,
   cleared after 5 seconds (`SAID_FOR_MS`) so the next stir, in the same
@@ -861,6 +908,13 @@ failed run keeps its traces as an artifact.
   dashed chip hands focus to the chip that then counts it down. "Finish and
   log it", like "Leave cook mode", asks first when a timer is running. Each
   step ends with "Next:" and the first sentence of the next one.
+- **Read aloud** (`lib/speech.ts`): off by default, per phone and account,
+  or a screen reader user hears it twice. Turning it on (step 0) says so on
+  that tap, which unlocks iOS speech; Next step and "Everything is out" say
+  the step within the tap ("Step 3 of 8. …"); a check's status follows the
+  beeps; `spoken()` says "1 and a half", "425 degrees Fahrenheit" (tested).
+  Start timer and the first tap after a reload wake the voice; a tap while
+  a timer rings, or leaving cook mode, stops it. Unverified on an iPhone.
 - **Timers are end times in `localStorage`** (`lib/timers.ts`), per account
   and recipe, keyed by label (unique in a recipe, which `curriculum.test.ts`
   checks), not by step number: a deploy that splits a step mid-cook would
@@ -891,9 +945,26 @@ failed run keeps its traces as an artifact.
   plate as `icon-192.png`, `icon-512.png` (also maskable: the plate sits in
   the middle 80%) and `apple-touch-icon.png`, drawn by `npm run icons`
   (`scripts/icons.ts`, using Playwright's Chromium; the PNGs are committed).
-  There is no service worker: the app needs the network for Supabase anyway,
-  and a cache would serve stale deploys. Standalone mode has no browser Back
-  button, so every screen keeps its own way back to the menu.
+  Standalone mode has no browser Back button, so every screen keeps its own
+  way back to the menu.
+- **Opens with no signal** (Rowan's call, October 31, 2026, on condition
+  that an online open never runs a stale deploy). The app shell is a
+  service worker (`src/sw/`, production on HTTPS or localhost; `appShell()`
+  writes in the file list and the cache name, `first-course-` and a hash of
+  the page, the hashed bundle names and the public files). Install fetches
+  each file with `cache: 'reload'`; activate deletes only `first-course-*`
+  caches (some forty sites share the origin). Anything but a GET under
+  `/first-course/` goes to the network, so Supabase is never cached; the
+  page is network-first (`no-cache`, 4 seconds) and never cached from the
+  network; the deploy's files are cache-first (`ignoreVary`). The page an
+  online open gets names its deploy's hashed scripts, and `sw.js` is checked
+  past the cache on every open (`updateViaCache: 'none'`), so only a page
+  slower than 4 seconds, or an offline open that later gets signal, runs
+  the kept shell, until the next open. The kitchen snapshot (`lib/snapshot.ts`,
+  `first-course:kitchen:<account>`: the log, the chef, the shop as Supabase
+  has it, the email, `loadedAt`) is saved after every load and every change
+  that lands. A change to the shape of `CookLog`, `Chef` or the shop's
+  server parts updates it and bumps `VERSION` (another version is dropped).
 - **A cook the phone interrupted comes back.** Cook mode keeps each cook
   in progress on the phone, one per recipe (`lib/cooking.ts`: step, the
   step it began at, how many cooks of it the log held then, when), so a
@@ -927,10 +998,14 @@ failed run keeps its traces as an artifact.
   The form has a "Cooked on" date, today in the cook's time zone by default
   (or the day cook mode finished it) and never later, for a cook made away
   from the app.
-- **The last note comes back.** The most recent note on a recipe's cooks
+- **The last note, and what went wrong, come back.** Both cook forms show
+  "What Nailed it looks like" with the ratings, ask "What went wrong?" for
+  Rough or Decent only, and name the notes "One thing to do differently
+  next time". The most recent note on a recipe's cooks
   (`lastNote` in `progress.ts`: latest `cooked_on`, then latest saved) shows
   under the recipe page's buttons and on step 0 of cook mode, as "Last time
-  you wrote: …".
+  you wrote: …"; the latest cook's troubles show as "Last time: …", each fix
+  on its step, all of them on step 0.
 - **New pages open at the top, with focus on the heading.** `App.tsx`
   scrolls to top on every push or replace navigation and focuses the page's
   `h1`, so a screen reader starts there; Back and Forward keep the browser's
@@ -941,20 +1016,22 @@ failed run keeps its traces as an artifact.
   link is still there (Next step in cook mode keeps focus for the next tap),
   or a full-screen moment took it. Every screen names itself with
   `usePageTitle` ("This week · First Course"; cook mode says the step).
-- **A failed load offers "Try again".** If any of the opening reads fails,
-  the message stays on screen with a button that loads everything again,
-  for a phone with weak signal. While it loads, the screen shows the
-  wordmark and a plate, not a line of text. Every request gives up after
-  15 seconds (`fetchWithTimeout` in `supabase.ts`), so a store with one bar
-  of signal gets "No connection" and Try again, not a page that never
+- **One load, and "Try again".** The opening load, Try again and the
+  catch-up are one effect in `App.tsx`. The kitchen starts from the
+  snapshot when there is one (with the cart, settled), then loads. A failed
+  load with a kitchen on screen keeps it and says "Your kitchen as of 5:12
+  PM." and the error above the page, with "Try again" ("as of" is the last
+  load from Supabase); with none kept, "Could not load your kitchen". While
+  it loads, the screen shows the wordmark and a plate. Every request gives
+  up after 15 seconds (`fetchWithTimeout` in `supabase.ts`), so one bar of
+  signal gets "No connection" and Try again, not a page that never
   finishes; past 5 seconds the loading screen adds "No answer yet. Your
   phone may have no signal." The Data API client's own retries are off
-  (`retry: false`), or a minute would pass before "No connection". An error
-  page from a gateway is never shown as HTML: `plainMessage` says "Supabase
-  is not answering. Try again in a minute." A request that must renew the
-  session first
-  can take longer: the auth client retries a renewal for up to about 30
-  seconds. A request with no session never goes out as nobody:
+  (`retry: false`), or a minute would pass before "No connection". A
+  gateway's error page reads "Supabase is not answering. Try again in a
+  minute." A request that must renew the session first can take longer:
+  the auth client retries a renewal for up to about 30 seconds. A request
+  with no session never goes out as nobody:
   `fetchAsTheCook` fails it at once, as "No connection" when the session
   could not be renewed for want of signal, and as "You are signed out on
   this phone." when there is none.
@@ -962,19 +1039,21 @@ failed run keeps its traces as an artifact.
   than an hour after last use, with no signal, the stored session cannot be
   renewed, and the auth client reports none. The app asks again, sees the
   renewal failed for want of signal, and says the sign-in needs signal to
-  renew, that the cook is still signed in, and that it opens by itself once
-  the phone has signal (the auth client renews in the background, and the
-  app hears `TOKEN_REFRESHED`), never the sign-in screen. Its Try again
-  reloads the page: after a failed renewal the auth client will not ask
-  again for a minute, and a fresh page asks at once. A sign-out heard
-  meanwhile (the session ended on another device) goes to Sign in.
+  renew, that the cook is still signed in, and that it catches up by itself
+  once the phone has signal, never the sign-in screen: in the kept
+  kitchen's banner, or on a screen of its own. Nothing loads until the
+  sign-in is read (`signIn`: `checking`, `needs-signal`, `ready`), but the
+  snapshot is drawn meanwhile (`storedAccount()` reads whose from the stored
+  session), or a renewal would sit on Loading for half a minute. Its Try
+  again reloads the page: after a failed renewal the auth client will not
+  ask again for a minute. `TOKEN_REFRESHED` keeps the same `Kitchen` (keyed
+  by the account), which catches up; a sign-out heard meanwhile goes to Sign in.
 - **The app catches up after a while away.** Back from 10 minutes or more
   hidden (`REFRESH_AFTER_MS` in `App.tsx`), it loads the log, the chef and
   the shop again, so a cook logged or a recipe planned on another device
   shows up: an installed app is never reloaded otherwise. A failed catch-up
-  keeps what is on screen and says so above the page, with "Try again".
-  Every write's change applies to the latest state, never to what a screen
-  drew from, and `App.tsx` counts writes: a catch-up that was out while a
+  is a failed load (above). Every write's change applies to the latest
+  state, never to what a screen drew from, and `App.tsx` counts writes: a catch-up that was out while a
   write landed may have read the database before it, so it is thrown away
   and read again. A cook deleted elsewhere turns its change screen into
   "That cook is not in your log".
@@ -1006,7 +1085,6 @@ failed run keeps its traces as an artifact.
   and a cook still signed in from before sees it above the menu with
   "Hide this". The reset email goes to the Supabase project's Site URL, the
   Pages URL, so a reset asked for on localhost lands on the live site.
-  Supabase's built-in email sender allows only a few emails an hour.
 - **An email link asks before it signs anyone in.** Anyone can send a link
   carrying their own account's tokens, so a link signs in only when the
   cook says so: "Switch accounts?", staying the default, when someone else
@@ -1031,7 +1109,7 @@ failed run keeps its traces as an artifact.
   Sign out, so a cook can see whose kitchen this is.
 - **A content security policy** is a meta tag in the built page
   (`vite.config.ts`): scripts, styles, fonts and images from the app itself,
-  requests only to its Supabase project.
+  requests only to its Supabase project; the worker is `script-src 'self'`.
 - **Sign in, create an account and reset are three modes of one screen.**
   Creating an account has its own form ("New here? Create an account"),
   with `autocomplete="new-password"` and the 8-character hint. Each mode has
@@ -1041,6 +1119,13 @@ failed run keeps its traces as an artifact.
   any kit is checked off, equipment lists show one pointer to the kit instead of
   "Not in your kit yet" on every tool, and the menu's First course says
   "Check your kit" instead of a count of things to get.
+- **The shelf**, "The menu so far", comes after the chef card and before
+  the suggestion (before the first cook, after the leftovers): a row per
+  course, then the usual ("6 of 8 skills", "0 of 7 cooked"), each recipe a
+  34px plate in a 3rem link ("Grilled cheese: cooked"); course headings get
+  a pip per skill. After 21 days with no cook (`WELCOME_BACK_DAYS`) the menu
+  says "Welcome back": the weeks away, what is still the cook's, and one
+  recipe cooked well before, ready tonight first, then quickest.
 - **The menu folds a course** whose every recipe is mastered, behind "All N
   recipes mastered". Its suggestion card leads with the move the week
   needs: "Add to this week" when the dish is not planned, "Shop for it"
@@ -1096,7 +1181,8 @@ failed run keeps its traces as an artifact.
   long method. The log is read 1,000 rows at a time (the Data API's
   limit), so a long history loads in full.
 - **Sign-out signs out this phone only** (`scope: 'local'`), as the screen
-  says; another device stays signed in.
+  says; another device stays signed in. Any `SIGNED_OUT` forgets every
+  kitchen kept on the phone.
 - **Sign-out says what happened.** The auth client signs the phone out even
   when the server never hears it (no signal), and the sign-in screen says
   so. The exception is a session that cannot even be loaded (no signal and
@@ -1115,10 +1201,9 @@ failed run keeps its traces as an artifact.
   `finish_shopping` call (Done shopping), which puts the staples in the
   pantry and the kit in the kit, and stay on the phone if it fails ("Your
   checks are kept on this phone."). (Rowan's calls; docs/decisions.md.) The
-  cost is that a second device does not see checks live, and that a phone
-  that closed the app needs signal to load the list again, which the list
-  says (share it to Notes first). The cart keeps the recipes its list was
-  for, and when the first grocery in it that is not a staple was checked off
+  cost is that a second device does not see checks live. With no signal the
+  app opens on the list as the phone last loaded it. The cart keeps the
+  recipes its list was for, and when the first grocery in it that is not a staple was checked off
   (`since`): Done shopping dates the shop by that day (`boughtDay`), not the
   day it is tapped, so meat checked off Saturday and put away Monday keeps
   from Saturday, and Done shopping names a cook-by day for meat checked off
@@ -1136,8 +1221,7 @@ failed run keeps its traces as an artifact.
   before it knew `since` (October 9, 2026) is forgotten. Its checks never
   say "Saving…": nothing is sent. Every other shop write (the pantry, the
   kit screen, the plan, prices) changes the screen only after Supabase says
-  it succeeded, and says "Saving…" until then. The `grocery_checks` table
-  is shut (00010).
+  it succeeded, and says "Saving…" until then.
 - **The chef can be changed but not deleted.** Name, look and extras are
   editable at `/chef/edit`. The grant is column-level, so `user_id` and
   `created_at` cannot be updated even by the owner. Supabase refuses an
@@ -1178,15 +1262,21 @@ failed run keeps its traces as an artifact.
   and the screen offers "Send the confirmation email again" (`auth.resend`).
   An expired link's message comes with how to get a new one. The e2e fake
   does this when its seed says so (`confirmEmail`, `unconfirmed`).
-- **Security: open items**, from the reviews of October 6, 9 and 10, 2026
-  (what they found and fixed is in docs/decisions.md).
+- **Security: open items**, from the reviews of October 6, 9, 10 and 31,
+  2026 (what they found and fixed is in docs/decisions.md).
   - The app is served from `rowanflynnpilot.github.io`, an origin it shares
     with about 40 of Rowan's other Pages sites, some loading third-party
     scripts. localStorage, and so the session, is per origin: a compromised
     script on any of them could read the refresh token. The fix is an
     origin of its own (a dedicated GitHub organization, whose `*.github.io`
     is a separate site, or a custom subdomain), then the Supabase Site URL
-    and redirect list. Rowan's call; not done.
+    and redirect list. With a custom email sender (the built-in one sends
+    only to the project's team, 2 an hour), it comes before any friend
+    signs up. Rowan's call; not done. Nor are backups: the free project
+    pauses after 7 idle days, and nothing copies it (an export would help).
+  - 00008's `chefs_extras_format` joins the ids without 00011's split check,
+    so an id holding a space, an empty id or a null passes: only into the
+    cook's own row, harmless today; a migration of its own to fix.
   - Sign-ups are open and nothing limits rows per account, so anyone could
     fill the free database or use up the email allowance a password reset
     needs. Turn "Allow new users to sign up" off until going public. The
@@ -1199,8 +1289,7 @@ failed run keeps its traces as an artifact.
   - Sign out with no signal and a token past its hour changes nothing (the
     auth client must renew before it can sign out), and the expired-sign-in
     screen has no Sign out: on a shared phone, sign out with signal.
-  - What going public needs is under "Going public", in "Later,
-    unscheduled".
+  - What going public needs is under "Later, unscheduled".
 - **Generating the database types.** `src/database.types.ts` is generated
   from the migrations, never written by hand. After a new migration, copy
   `supabase/` to a scratch folder with its own `project_id` and ports (as
@@ -1232,16 +1321,17 @@ failed run keeps its traces as an artifact.
 
 ## The schema today
 
-The result of the ten migrations, all live (what each changed, and why:
-Migrations, in docs/decisions.md). Rowan pushes each migration before the
+The result of the eleven migrations, 00011 pending (what each changed, and
+why: Migrations, in docs/decisions.md). Rowan pushes each migration before the
 app code that needs it deploys: a migration always goes first. Every table
 is keyed by `user_id` with own-rows RLS; only
 `authenticated` has grants, exactly the ones the app uses, and nothing new is
 exposed by default (tables since 00008, functions since 00010). The live
 project was made exposing new tables, which 00008 took back.
 
-- `cook_logs`: select, insert, delete; update of `cooked_on`, `rating` and
-  `notes`, never `recipe_id`. An `after insert` trigger (00006) deletes the
+- `cook_logs`: select, insert, delete; update of `cooked_on`, `rating`,
+  `notes` and `troubles` (00011: at most 5 trouble ids, no nulls), never
+  `recipe_id`. An `after insert` trigger (00006) deletes the
   cook's plan row for that recipe in the same transaction, whatever the
   rating; the app drops it when the save returns (`withoutPlanned`).
 - `chefs`: select, insert; update of the name, the look and `extras`.
@@ -1378,9 +1468,9 @@ from links on the menu (This week, Pantry, Kit, Spices).
 
 ## Where things stand, and what comes next
 
-As of October 10, 2026: Phases 1 to 3 are built and deployed, all 31
-recipes are written (four courses and the usual), all ten migrations
-(00001 to 00010) are on the live project, and every push runs the unit and
+As of October 31, 2026: Phases 1 to 3 are built and deployed, all 31
+recipes are written (four courses and the usual), 00001 to 00010 are live,
+00011 is pushed before round 11 deploys, and every push runs the unit and
 e2e tests before it deploys (the counts are in the README). How the project
 got here, decision by decision, is in docs/decisions.md.
 
@@ -1416,3 +1506,5 @@ What comes next, in order:
   placement step for people who are not starting from zero, and regional
   prices. Email confirmation and password reset are done; until going
   public, see "Security: open items".
+- **From the foundations review**: client error reports, invite links,
+  WebKit e2e, one file per recipe, and CLAUDE.md split into topic files.
