@@ -215,7 +215,10 @@ test.describe('a new deploy', () => {
     })
     await page.reload()
     await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
-    await page.waitForFunction(async () => (await caches.match(new URL('./', location.href).href, { ignoreVary: true })) !== undefined)
+    // Polled from here: waitForFunction takes an async check's promise for a yes.
+    await expect
+      .poll(() => page.evaluate(async () => (await caches.match(new URL('./', location.href).href, { ignoreVary: true })) !== undefined))
+      .toBe(true)
     await noSignal(context, kitchen.backend)
     await page.reload()
     await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
