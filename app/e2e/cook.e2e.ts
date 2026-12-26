@@ -121,6 +121,7 @@ test.describe('cooking and logging', () => {
   })
 
   test('a cook can be logged from the recipe page, for another day', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-01-20T18:00:00-06:00') })
     await kitchen.open('#/recipe/chopped-salad')
     await page.getByRole('link', { name: 'Log a cook' }).click()
     await expect(page.getByRole('heading', { name: 'How did it go?' })).toBeVisible()

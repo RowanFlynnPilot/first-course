@@ -297,7 +297,7 @@ test.describe('on an iPhone', () => {
   test('cook mode: the iPhone’s own timer', async ({ page, kitchen }) => {
     await kitchen.open('#/cook/sheet-pan-sausage/3', SALAD_DONE)
     await page.getByRole('button', { name: /Start .* timer/ }).click()
-    await page.getByText('Set it up once').click()
+    await page.getByText('First time? Set up the iPhone’s timer').click()
     await shoot(page, 'cook-iphone-timer')
   })
 })

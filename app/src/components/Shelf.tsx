@@ -1,5 +1,5 @@
 // The menu so far: every recipe as a small plate, a row per course, so the
-// whole skill tree shows at a glance before the cook scrolls into it. Each
+// whole skill tree shows at a glance. Each
 // plate is a link to its recipe. All of it is read off the cook log.
 
 import { Link } from 'react-router'
@@ -20,7 +20,9 @@ export function Shelf({ logs }: { logs: readonly CookLog[] }) {
       <h2 className="shelf-title" id="shelf-title">
         The menu so far
       </h2>
-      <p className="section-note">Each plate is a recipe; each yolk, a good cook.</p>
+      <p className="section-note">
+        Each plate is a recipe. Its yolk grows with every good cook. A dashed plate is still locked.
+      </p>
       {ROWS.map((tier) => {
         const course = courseProgress(tier, logs)
         const count =

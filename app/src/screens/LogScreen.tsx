@@ -6,7 +6,7 @@ import { RatingPicker } from '../components/RatingPicker'
 import { usePageTitle } from '../components/usePageTitle'
 import { useWrite } from '../components/useWrite'
 import { ErrorNotice, Saving } from '../components/WriteStatus'
-import { clearCooking, loadCooking } from '../lib/cooking'
+import { clearCooking, forgetCookId, keepCookId, loadCooking, unansweredCook } from '../lib/cooking'
 import { insertCookLog, newCookId, NOTES_MAX } from '../lib/cookLogs'
 import { checkCookedOn, EARLIEST_COOK, localDateString } from '../lib/format'
 import { cookNotice, type CookNotice } from '../lib/notice'
@@ -46,8 +46,9 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
       ? localDateString(new Date(finished.at))
       : today
   })
-  // One id for this cook, however many times Save is tapped.
-  const [cookId] = useState(newCookId)
+  // One id for this cook, however many times Save is tapped, and however often the form is opened
+  // again after a save whose answer never came.
+  const [cookId] = useState(() => unansweredCook(localStorage, userId, recipe.id, logs) ?? newCookId())
   const { busy, error, run } = useWrite()
   // A date the form will not take is said beside the field, which it is tied to.
   const [dateError, setDateError] = useState<string | null>(null)
@@ -72,6 +73,7 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
     const running = Object.values(shownTimers(loadTimers(localStorage, userId, recipe.id), now)).some((timer) => timer.endsAt > now)
     if (running && !window.confirm('A timer is still running. Stop it and log the cook?')) return
     void run(async () => {
+      keepCookId(localStorage, userId, recipe.id, cookId)
       const log = await insertCookLog({
         id: cookId,
         recipeId: recipe.id,
@@ -80,6 +82,7 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
         notes: notes.trim(),
         troubles: keptTroubles(recipe, rating, troubles),
       })
+      forgetCookId(localStorage, userId, recipe.id)
       // The cook is over: its timers are done, and the menu stops asking how it went.
       clearTimers(localStorage, userId, recipe.id)
       clearCooking(localStorage, userId, recipe.id)

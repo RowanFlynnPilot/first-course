@@ -113,7 +113,7 @@ docs/decisions.md              the record behind CLAUDE.md: what changed, when, 
                                and the two Supabase clients each as a group, minor and patch dev
                                tools in one pull request, a major on its own, @types/node held to
                                the Node CI runs (24)
-supabase/migrations/           00001 to 00011, 00011 pending: the result is "The schema today", and
+supabase/migrations/           00001 to 00011, all live: the result is "The schema today", and
                                each one, and why, is under Migrations in docs/decisions.md
 app/
   playwright.config.ts         e2e: phone viewport, its own build against the fake
@@ -517,6 +517,9 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   stop), a `fix` (an imperative of at most 120, with a full stop) and the
   `step` where it is decided, which shows the fix next time (tested). A fix
   never weakens a safety rule: sooner never means short of a safe temperature.
+  One that moves a hot pan names an oven mitt, and a recipe that checks raw
+  meat's temperature offers "undercooked", with the number in its fix (both
+  tested; the few exceptions are named in the test).
 - `pairing.principle` is a general rule ("Match acid with acid"), so the
   cook learns how pairing works, not just what to buy.
 - Prefer ingredients that later recipes reuse.
@@ -890,7 +893,8 @@ traces as an artifact.
   can ring from a locked phone. On an iPhone or iPad (`lib/apple.ts`; an
   iPad that says it is a Mac takes touches) it adds "Also start the iPhone's
   timer", which runs the Shortcut `First Course timer` with the seconds left
-  (`shortcutUrl`), and "Set it up once", its seven steps; the name is
+  (`shortcutUrl`), and "First time? Set up the iPhone's timer", its seven
+  steps, offered on step 0 too, before anything is hot; the name is
   permanent once shipped, like timer labels (Rowan's call; unverified on a
   device, see the README). The running timer is a plate (`TimerPlate`): its
   label, the clock, "Ends 6:15 PM" (from the stored timer, so blank between
@@ -907,7 +911,9 @@ traces as an artifact.
   left, hands focus back, and reads "Clear timer" once the time is up; a
   dashed chip hands focus to the chip that then counts it down. "Finish and
   log it", like "Leave cook mode", asks first when a timer is running. Each
-  step ends with "Next:" and the first sentence of the next one.
+  step ends with "Next:" and the first sentence of the next one. A finished
+  timer's order stays beside its chip on every later step until "Done":
+  only the cook knows it was carried out, and an old one reads as new.
 - **Read aloud** (`lib/speech.ts`): off by default, per phone and account,
   or a screen reader user hears it twice. Turning it on (step 0) says so on
   that tap, which unlocks iOS speech; Next step and "Everything is out" say
@@ -951,23 +957,26 @@ traces as an artifact.
   that an online open never runs a stale deploy). The app shell is a
   service worker (`src/sw/`, production on HTTPS or localhost; `appShell()`
   writes in the file list and the cache name, `first-course-` and a hash of
-  the page, the hashed bundle names and the public files). Install fetches
-  each file with `cache: 'reload'`; activate deletes only `first-course-*`
-  caches (some forty sites share the origin). Anything but a GET under
-  `/first-course/` goes to the network, so Supabase is never cached; the
-  page is network-first (`no-cache`, 4 seconds) and never cached from the
-  network; the deploy's files are cache-first (`ignoreVary`). The page an
-  online open gets names its deploy's hashed scripts, and `sw.js` is checked
-  past the cache on every open (`updateViaCache: 'none'`), so only a page
-  slower than 4 seconds, or an offline open that later gets signal, runs
-  the kept shell, until the next open. The kitchen snapshot (`lib/snapshot.ts`,
+  the page, the hashed bundle names and the public files). Activate deletes
+  only `first-course-*` caches (some forty sites share the origin, and four
+  delete everyone's: with nothing kept, an open goes to the network and
+  keeps the shell again). Anything but a GET under `/first-course/` goes to
+  the network, so Supabase is never cached; the page is network-first
+  (`no-cache`), and it and every hashed file it names must arrive within 4
+  seconds, or the kept page opens: a new page whose scripts stall would open
+  on nothing. A 5xx counts as no answer. The page is never cached from the
+  network; hashed files are cache-first (`ignoreVary`). `sw.js` is checked
+  past the cache on every open (`updateViaCache: 'none'`), so only a slow
+  open, or an offline one that later gets signal, runs the kept shell, until
+  the next open. The kitchen snapshot (`lib/snapshot.ts`,
   `first-course:kitchen:<account>`: the log, the chef, the shop as Supabase
   has it, the email, `loadedAt`) is saved after every load and every change
   that lands. A change to the shape of `CookLog`, `Chef` or the shop's
   server parts updates it and bumps `VERSION` (another version is dropped).
+  A malformed copy is forgotten as it throws, or no open would get past it.
 - **A cook the phone interrupted comes back.** Cook mode keeps each cook
   in progress on the phone, one per recipe (`lib/cooking.ts`: step, the
-  step it began at, how many cooks of it the log held then, when), so a
+  step it began at, how many cooks of it the log held from that day on, when), so a
   main and its side each keep their place and timers (Rowan's call;
   docs/decisions.md); "Finish and log it" marks it cooked. An installed app
   the phone closed reopens at the menu, which says, for each, the latest
@@ -1021,7 +1030,8 @@ traces as an artifact.
   snapshot when there is one (with the cart, settled), then loads. A failed
   load with a kitchen on screen keeps it and says "Your kitchen as of 5:12
   PM." and the error above the page, with "Try again" ("as of" is the last
-  load from Supabase); with none kept, "Could not load your kitchen". While
+  load from Supabase). With no signal it is a plain notice, not an error
+  (`NoSignal`: what still works, and one line in cook mode). With none kept, "Could not load your kitchen". While
   it loads, the screen shows the wordmark and a plate. Every request gives
   up after 15 seconds (`fetchWithTimeout` in `supabase.ts`), so one bar of
   signal gets "No connection" and Try again, not a page that never
@@ -1119,13 +1129,14 @@ traces as an artifact.
   any kit is checked off, equipment lists show one pointer to the kit instead of
   "Not in your kit yet" on every tool, and the menu's First course says
   "Check your kit" instead of a count of things to get.
-- **The shelf**, "The menu so far", comes after the chef card and before
-  the suggestion (before the first cook, after the leftovers): a row per
+- **The shelf**, "The menu so far", comes after the suggestion and the
+  leftovers, always: tonight's dish comes first (Rowan's call): a row per
   course, then the usual ("6 of 8 skills", "0 of 7 cooked"), each recipe a
-  34px plate in a 3rem link ("Grilled cheese: cooked"); course headings get
+  34px plate in a 3rem link ("Grilled cheese: rough so far"); course headings get
   a pip per skill. After 21 days with no cook (`WELCOME_BACK_DAYS`) the menu
-  says "Welcome back": the weeks away, what is still the cook's, and one
-  recipe cooked well before, ready tonight first, then quickest.
+  says "Welcome back": the weeks away and what is still the cook's; and with
+  nothing planned, the card is "An easy one to start again", a recipe cooked
+  well before, ready tonight first, then quickest.
 - **The menu folds a course** whose every recipe is mastered, behind "All N
   recipes mastered". Its suggestion card leads with the move the week
   needs: "Add to this week" when the dish is not planned, "Shop for it"
@@ -1162,8 +1173,8 @@ traces as an artifact.
   phone), the gutters slim down and cook mode's buttons, the price lines and
   the chef sheet's head stack; cook mode's buttons stop sticking to the
   bottom, where stacked they would hold a third of the screen, the
-  suggestion's and the recipe page's plate take a row above the dish's
-  name, and the full-screen moment's plate and art shrink (the art at a
+  plate beside a dish's name takes a row of its own (at large text too: the
+  name keeps 9rem, or wraps), and the full-screen moment's plate and art shrink (the art at a
   whole 4 pixels a pixel). With text at 200% instead, rows wrap: a price
   under its name, cook mode's buttons a row each and unstuck (a container
   query, `@container cook`, after the `.cook-nav` rule it overrides), the
@@ -1321,9 +1332,9 @@ traces as an artifact.
 
 ## The schema today
 
-The result of the eleven migrations, 00011 pending (what each changed, and
-why: Migrations, in docs/decisions.md). Rowan pushes each migration before the
-app code that needs it deploys: a migration always goes first. Every table
+The result of the eleven migrations, all live (what each changed, and why:
+Migrations, in docs/decisions.md). A migration is always live before the
+app code that needs it deploys. Every table
 is keyed by `user_id` with own-rows RLS; only
 `authenticated` has grants, exactly the ones the app uses, and nothing new is
 exposed by default (tables since 00008, functions since 00010). The live
@@ -1468,9 +1479,10 @@ from links on the menu (This week, Pantry, Kit, Spices).
 
 ## Where things stand, and what comes next
 
-As of October 31, 2026: Phases 1 to 3 are built and deployed, all 31
-recipes are written (four courses and the usual), 00001 to 00010 are live,
-00011 is pushed before round 11 deploys, and every push runs the unit and
+As of December 26, 2026: Phases 1 to 3 are built and deployed, all 31
+recipes are written (four courses and the usual), 00001 to 00011 are live
+(`npx supabase db push --remote`: from version 3 the CLI works on a local
+database unless told so), and every push runs the unit and
 e2e tests before it deploys (the counts are in the README). How the project
 got here, decision by decision, is in docs/decisions.md.
 

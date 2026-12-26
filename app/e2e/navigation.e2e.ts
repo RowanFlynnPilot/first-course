@@ -213,10 +213,10 @@ test.describe('moving between screens', () => {
         const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
         expect(fits, route).toBe(true)
       }
-      // The suggestion's plate sits above the dish's name, which gets the whole width rather than break mid-word.
+      // The suggestion's plate goes under the dish's name, which gets the whole width rather than break mid-word.
       const plate = await page.locator('.tray > .plate').boundingBox()
       const title = await page.locator('.tray-title').boundingBox()
-      expect(plate !== null && title !== null && plate.y + plate.height <= title.y).toBe(true)
+      expect(plate !== null && title !== null && title.y + title.height <= plate.y).toBe(true)
     })
   }
 })

@@ -27,6 +27,15 @@ describe('the after-cook notice', () => {
     expect(notice.cooking).toEqual(['Cook it again at Decent or better to learn heat control.'])
   })
 
+  it('says where the fixes for what went wrong will show', () => {
+    const salad = recipeById('chopped-salad')
+    const [one, two] = [salad.content.troubles[0]!, salad.content.troubles.find((t) => t.step !== salad.content.troubles[0]!.step)!]
+    const cooked = (troubles: string[]) => cookNotice(salad, [], { ...log('chopped-salad', 2), troubles }, 'Remy', ESTIMATES).cooking.at(-1)
+    expect(cooked([one.id])).toBe(`Next time, the fix shows on step ${one.step}.`)
+    const steps = [one.step, two.step].toSorted((a, b) => a - b)
+    expect(cooked([two.id, one.id])).toBe(`Next time, the fixes show on steps ${steps[0]} and ${steps[1]}.`)
+  })
+
   it('names the promotion with the chef’s name, after the cooking', () => {
     // 280 XP before; the next good cook crosses 300, which is level 3 and prep cook.
     const before = [log('chopped-salad', 2), log('soft-scrambled-eggs', 2)]
@@ -73,7 +82,9 @@ describe('the after-cook notice', () => {
     // The double smash burger needs smashing burgers, caramelizing onions, and whisking an emulsion.
     const before = [log('smash-cheeseburger', 2), log('onion-melt', 2)]
     const notice = cookNotice(recipeById('oven-fries-aioli'), before, log('oven-fries-aioli', 2), 'Remy', ESTIMATES)
-    expect(notice.usualUnlocked.map((recipe) => recipe.id)).toEqual(['double-smash-burger'])
+    expect(notice.usualUnlocked.map(({ recipe }) => recipe.id)).toEqual(['double-smash-burger'])
+    // The road there comes with it: a skill for each it needs.
+    expect(notice.usualUnlocked[0]?.road.map((step) => step.technique)).toEqual([...recipeById('double-smash-burger').requires])
     expect([...notice.cooking, ...notice.standing].some((line) => line.includes('Double smash burger'))).toBe(false)
     expect(notice.readyNow.some((recipe) => recipe.tier === 5)).toBe(false)
   })

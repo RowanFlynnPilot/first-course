@@ -43,10 +43,10 @@ export function TimerPlate({
           strokeDasharray={`${RIM_LENGTH} ${RIM_LENGTH}`}
           style={{ strokeDashoffset: RIM_LENGTH * (1 - remaining) }}
         />
-        <circle className="timer-well" cx="50" cy="50" r="31" />
       </svg>
       <p className="timer-label">{label}</p>
-      <p className={done ? 'timer-clock timer-clock-done' : 'timer-clock'}>{done ? 'Time is up' : formatClock(left)}</p>
+      {/* An hour or more is two more figures: smaller, so the clock stays clear of the rim. */}
+      <p className={`timer-clock${done ? ' timer-clock-done' : ''}${left >= 3600 ? ' timer-clock-hours' : ''}`}>{done ? 'Time is up' : formatClock(left)}</p>
       {!done && endsAt !== null && <p className="timer-ends">Ends {timeOfDay(endsAt)}</p>}
     </div>
   )

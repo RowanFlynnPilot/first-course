@@ -17,7 +17,7 @@ import { RECIPES, recipeById } from '../curriculum/recipes'
 import type { Recipe, Tier } from '../curriculum/types'
 import { badgeById } from '../lib/badges'
 import { updateChef, type Chef } from '../lib/chefs'
-import { clearCooking, cooksInProgress, type Cooking } from '../lib/cooking'
+import { clearCooking, cooksInProgress, cooksSince, type Cooking } from '../lib/cooking'
 import { cookCostPerServingCents, orderCostPerServingCents, totalKeptCents } from '../lib/cost'
 import { extraById, wornExtras, type ExtraId } from '../lib/extras'
 import { cookBy, dayName } from '../lib/freshness'
@@ -48,6 +48,7 @@ import {
   ratingLabel,
   rowNote,
   type CookLog,
+  type SkillStep,
 } from '../lib/progress'
 import {
   addAllToKit,
@@ -68,14 +69,14 @@ import { useKitchen } from '../kitchen'
 
 const COURSES: readonly Tier[] = [1, 2, 3, 4]
 
-type Moment = { kind: 'promotion'; rank: RankIndex } | { kind: 'usual'; recipe: Recipe }
+type Moment = { kind: 'promotion'; rank: RankIndex } | { kind: 'usual'; recipe: Recipe; road: readonly SkillStep[] }
 
 /** The full-screen moments a cook earned, in the order they play: the promotion, then each dish of the usual. */
 function momentsOf(notice: CookNotice | null): Moment[] {
   if (notice === null) return []
   return [
     ...(notice.promotion === null ? [] : [{ kind: 'promotion' as const, rank: notice.promotion }]),
-    ...notice.usualUnlocked.map((recipe) => ({ kind: 'usual' as const, recipe })),
+    ...notice.usualUnlocked.map((unlocked) => ({ kind: 'usual' as const, ...unlocked })),
   ]
 }
 
@@ -95,7 +96,11 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
   const now = useNow()
   const today = localDateString(new Date(now))
   // Bought meat keeps only days: the one to cook soonest comes first, and what is not ready tonight after.
-  const next = nextRecipe(logs, shop.plan, boughtGroceries(shop, today), today)
+  const bought = boughtGroceries(shop, today)
+  const away = weeksAway(logs, today)
+  // Back after weeks away, the card offers an easy way back in, unless the cook has a week planned already.
+  const comeback = away !== null && shop.plan.length === 0 ? easyToRestart(logs, shop, today) : null
+  const next = comeback ?? nextRecipe(logs, shop.plan, bought, today)
   const streak = currentStreak(logs, today)
 
   // Each moment holds the screen until the cook moves on. The menu's own
@@ -192,15 +197,13 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         <Resume userId={userId} logs={logs} now={now} />
 
         {logs.length === 0 && <FirstSteps shop={shop} />}
-        <WelcomeBack logs={logs} shop={shop} today={today} />
-
-        {/* Before the first cook, the suggestion comes first: a beginner meets what they can cook before 31 locked plates. */}
-        {logs.length > 0 && <Shelf logs={logs} />}
+        {away !== null && <WelcomeBack logs={logs} weeks={away} />}
 
         {/* Keyed by the dish, so a button busy for one suggestion is not busy for the next. */}
         <UpNext
           key={next.id}
           recipe={next}
+          restart={comeback !== null}
           plan={!shop.plan.includes(next.id) ? null : shop.shopped.has(next.id) ? 'bought' : 'planned'}
           logs={logs}
           shop={shop}
@@ -209,7 +212,8 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         />
         <Tonight except={next} logs={logs} shop={shop} now={now} today={today} />
         <Leftovers userId={userId} logs={logs} today={today} />
-        {logs.length === 0 && <Shelf logs={logs} />}
+        {/* After what to cook tonight, which is what the menu is opened for (Rowan's call, December 26, 2026). */}
+        <Shelf logs={logs} />
 
         <nav className="quick-links" aria-label="Shopping, kit, and spices">
           <Link to="/shop">{shop.plan.length === 0 ? 'This week' : `This week (${shop.plan.length})`}</Link>
@@ -306,7 +310,7 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         <UsualBeat
           key={moment.recipe.id}
           recipe={moment.recipe}
-          logs={logs}
+          road={moment.road}
           last={seen === moments.length - 1}
           onDone={() => setSeen(seen + 1)}
         />
@@ -585,7 +589,7 @@ function Resume({ userId, logs, now }: { userId: string; logs: readonly CookLog[
     // since it began (on another device, say): asking here would log it twice.
     return (
       recipeState(recipe, logs) !== 'locked' &&
-      logs.filter((cook) => cook.recipeId === recipe.id).length <= cooking.cooksBefore
+      cooksSince(logs, recipe.id, localDateString(new Date(cooking.at))) <= cooking.cooksBefore
     )
   })
   return cooks.map((cooking) => (
@@ -651,38 +655,41 @@ function ResumeCard({ userId, cooking, now, onLetGo }: { userId: string; cooking
 /** Away this many days without a cook, and the menu says welcome back. */
 export const WELCOME_BACK_DAYS = 21
 
-/**
- * Back after three weeks or more without a cook: what is still the cook's,
- * and one easy way back in, a recipe already cooked well, quickest first,
- * with nothing to buy if one needs nothing. The streak may be gone; what was
- * learned is not. Until the next cook.
- */
-function WelcomeBack({ logs, shop, today }: { logs: readonly CookLog[]; shop: Shop; today: string }) {
+/** Whole weeks since the last cook, once they are three or more; null for a cook who never left, or never cooked. */
+function weeksAway(logs: readonly CookLog[], today: string): number | null {
   const last = logs.reduce<string | null>((latest, log) => (latest === null || log.cookedOn > latest ? log.cookedOn : latest), null)
   if (last === null) return null
   const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / 86_400_000)
-  if (days < WELCOME_BACK_DAYS) return null
+  return days < WELCOME_BACK_DAYS ? null : Math.floor(days / 7)
+}
+
+/** A way back in: a recipe already cooked well, one that needs no shop first, then the quickest. Null with none cooked well. */
+function easyToRestart(logs: readonly CookLog[], shop: Shop, today: string): Recipe | null {
+  const known = RECIPES.filter((recipe) => recipeState(recipe, logs) !== 'locked' && goodCooks(recipe, logs) > 0)
+  return (
+    known.toSorted(
+      (a, b) =>
+        Number(readyTonight(b, shop, today)) - Number(readyTonight(a, shop, today)) ||
+        a.content.totalMinutes - b.content.totalMinutes,
+    )[0] ?? null
+  )
+}
+
+/**
+ * Back after three weeks or more without a cook: what is still the cook's.
+ * The streak may be gone; what was learned is not. The card under it offers
+ * the way back in. Until the next cook.
+ */
+function WelcomeBack({ logs, weeks }: { logs: readonly CookLog[]; weeks: number }) {
   const skills = learnedTechniques(logs).size
   const mastered = RECIPES.filter((recipe) => recipeState(recipe, logs) === 'mastered').length
-  const easy = RECIPES.filter((recipe) => recipeState(recipe, logs) !== 'locked' && goodCooks(recipe, logs) > 0).toSorted(
-    (a, b) =>
-      Number(readyTonight(b, shop, today)) - Number(readyTonight(a, shop, today)) ||
-      a.content.totalMinutes - b.content.totalMinutes,
-  )[0]
   const kept = [plural(skills, 'skill', 'skills'), ...(mastered === 0 ? [] : [`${mastered} mastered ${mastered === 1 ? 'recipe' : 'recipes'}`])]
   return (
     <section className="notice notice-info welcome-back" aria-label="Welcome back">
       <p>
-        Welcome back. It has been {plural(Math.floor(days / 7), 'week', 'weeks')} since your last cook.
+        Welcome back. It has been {plural(weeks, 'week', 'weeks')} since your last cook.
         {skills > 0 && ` Your ${listOf(kept)} ${skills === 1 && mastered === 0 ? 'is' : 'are'} still yours.`}
       </p>
-      {easy !== undefined && (
-        <p>
-          An easy one to start again: <Link to={`/recipe/${easy.id}`}>{easy.title}</Link>,{' '}
-          {formatMinutes(easy.content.totalMinutes)}
-          {readyTonight(easy, shop, today) ? ', with what you have.' : '.'}
-        </p>
-      )}
     </section>
   )
 }
@@ -800,6 +807,7 @@ function Leftovers({ userId, logs, today }: { userId: string; logs: readonly Coo
 
 function UpNext({
   recipe,
+  restart,
   plan,
   logs,
   shop,
@@ -807,6 +815,8 @@ function UpNext({
   onShopChange,
 }: {
   recipe: Recipe
+  /** The way back in after weeks away: a dish the cook already makes well. */
+  restart: boolean
   /** Whether the suggestion is on this week's plan, and its groceries bought. */
   plan: 'bought' | 'planned' | null
   logs: readonly CookLog[]
@@ -844,9 +854,11 @@ function UpNext({
           ? 'Groceries bought'
           : plan === 'planned'
             ? 'On this week’s plan'
-            : state === 'ready'
-              ? 'Cook this next'
-              : 'Cook this again'
+            : restart
+              ? 'An easy one to start again'
+              : state === 'ready'
+                ? 'Cook this next'
+                : 'Cook this again'
   // The first move is the one the week needs: plan it, then shop for it, then cook it.
   const start = (
     <Link className={cookNow ? 'button' : 'button button-quiet'} to={`/cook/${recipe.id}/0`}>

@@ -7,7 +7,7 @@ import { TECHNIQUES } from '../curriculum/techniques'
 import type { Recipe } from '../curriculum/types'
 import { badgeById, usualBadge } from '../lib/badges'
 import { formatCookedOn } from '../lib/format'
-import { skillRoad, type CookLog } from '../lib/progress'
+import type { SkillStep } from '../lib/progress'
 import type { Chef } from '../lib/chefs'
 import type { ExtraId } from '../lib/extras'
 import { RANKS, type RankIndex } from '../lib/leveling'
@@ -38,7 +38,8 @@ function Beat({
     latestOnDone.current = onDone
   }, [onDone])
   useEffect(() => {
-    done.current?.focus()
+    // Without scrolling to it: on a short screen that would open the moment past its own title.
+    done.current?.focus({ preventScroll: true })
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') latestOnDone.current()
     }
@@ -108,12 +109,13 @@ export function PromotionBeat({
 
 export function UsualBeat({
   recipe,
-  logs,
+  road,
   last,
   onDone,
 }: {
   recipe: Recipe
-  logs: readonly CookLog[]
+  /** Each skill it needs, the recipe that taught it, and the day. */
+  road: readonly SkillStep[]
   last: boolean
   onDone: () => void
 }) {
@@ -125,7 +127,7 @@ export function UsualBeat({
       art={
         // The dish, on a plate.
         <div className="beat-stage beat-plate beat-dish">
-          <PixelArt frames={[SYMBOLS[badge]]} palette={BADGE_PALETTE} scale={10} label={recipe.title} className="dish-art" />
+          <PixelArt frames={[SYMBOLS[badge]]} palette={BADGE_PALETTE} scale={6} label={recipe.title} className="dish-art" />
         </div>
       }
       onDone={onDone}
@@ -135,7 +137,7 @@ export function UsualBeat({
       <p>You have learned every skill it needs. Next time you would order it, cook it instead.</p>
       {/* The road here, cook by cook: each skill and the recipe that taught it. */}
       <ul className="beat-road">
-        {skillRoad(recipe, logs).map(({ technique, teacher, learnedOn }) => (
+        {road.map(({ technique, teacher, learnedOn }) => (
           <li key={technique}>
             {TECHNIQUES[technique].name}: {teacher.title}, {formatCookedOn(learnedOn)}
           </li>

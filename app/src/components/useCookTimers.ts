@@ -255,8 +255,12 @@ export function useCookTimers(owner: string, recipeId: string, plan: TimerPlan, 
           setSoundOn(true)
           const at = Date.now()
           const due = dueTimers(shownTimers(latest.current, at), at)
-          // A timer that ran out before the sound was on has not been heard yet: once, now.
-          if (due.some((label) => !ringingSince.current.has(label))) ring(audio)
+          // A timer that ran out before the sound was on has not been heard yet: once, now, with its words.
+          const unheard = due.filter((label) => !ringingSince.current.has(label))
+          if (unheard.length > 0) {
+            ring(audio)
+            if (latestAloud.current) sayAfter(unheard.map((label) => timeIsUp(label, latestPlan.current)).join(' '), RING_MS)
+          }
           if (due.length === 0) return
           lastRing.current = at
           const next = ended(latest.current, due)

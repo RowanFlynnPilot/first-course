@@ -1,5 +1,5 @@
 import { isAuthRetryableFetchError, type Session } from '@supabase/auth-js'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { KitchenContext, type Kitchen } from './kitchen'
 import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { loadCart, saveCart, settleCart } from './lib/cart'
@@ -26,7 +26,7 @@ import { menuScrollPosition } from './components/menuScroll'
 import { Plate } from './components/Plate'
 import { clearFocusTarget } from './components/useFocusTarget'
 import { useNow } from './components/useNow'
-import { plainMessage } from './lib/errors'
+import { NO_CONNECTION_MESSAGE, plainMessage } from './lib/errors'
 import { asOf, forgetSnapshots, loadSnapshot, saveSnapshot } from './lib/snapshot'
 import { forgetOldTimers } from './lib/timers'
 import { usePageTitle } from './components/usePageTitle'
@@ -343,6 +343,36 @@ function AsOf({ loadedAt }: { loadedAt: number }) {
   return <>Your kitchen as of {asOf(loadedAt, now)}.</>
 }
 
+/**
+ * No signal, with a kitchen on screen: the app doing its job, not a failure,
+ * so it is a plain notice that says what still works. At the stove it is one
+ * line; the way to try again is on every other screen.
+ */
+function NoSignal({ loadedAt, onTryAgain, children }: { loadedAt: number; onTryAgain: () => void; children?: ReactNode }) {
+  const { pathname } = useLocation()
+  if (/^\/cook\/[^/]+\/\d+$/.test(pathname)) {
+    return (
+      <div className="page page-alert">
+        <p className="notice notice-info notice-signal" role="status">
+          No signal. Your steps and timers still work.
+        </p>
+      </div>
+    )
+  }
+  return (
+    <div className="page page-alert">
+      <div className="notice notice-info notice-signal">
+        <p role="status">
+          No signal. <AsOf loadedAt={loadedAt} /> You can still cook and check off your list. {children}
+        </p>
+        <button className="link-button" type="button" onClick={onTryAgain}>
+          Try again
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /** How long the loading screen waits before it says the phone may have no signal. */
 const SLOW_AFTER_MS = 5000
 
@@ -473,6 +503,10 @@ function Kitchen({
     saveSnapshot(localStorage, userId, { loadedAt, email, logs, chef, shop: { plan, shopped, shoppedOn, pantry, prices, kit } })
   }, [userId, email, loadedAt, logs, chef, plan, shopped, shoppedOn, pantry, prices, kit])
 
+  function loadAgain() {
+    setLoadError(null)
+    setLoads((count) => count + 1)
+  }
   if (logs === null || chef === undefined || shop === null || loadedAt === null) {
     // The sign-in decides whether to draw a kept kitchen (App.tsx): with none kept, it waits for a ready one.
     if (signIn !== 'ready') throw new Error('The kitchen opened before the sign-in was read, with none kept on this phone')
@@ -485,14 +519,7 @@ function Kitchen({
           {loadError}
         </p>
         <div className="actions">
-          <button
-            className="button"
-            type="button"
-            onClick={() => {
-              setLoadError(null)
-              setLoads(loads + 1)
-            }}
-          >
+          <button className="button" type="button" onClick={loadAgain}>
             Try again
           </button>
         </div>
@@ -504,7 +531,49 @@ function Kitchen({
     writes.current += 1
     setChef(saved)
   }
-  if (chef === null) return <NameChefScreen onCreated={chefSaved} />
+
+  // Above every screen, naming the chef included.
+  const banners = (
+    <>
+      {linkShown !== null && (
+        <div className="page page-alert">
+          <p className="notice notice-error" role="alert">
+            {linkShown} You are still signed in.
+          </p>
+          <button className="link-button" type="button" onClick={() => setLinkShown(null)}>
+            Hide this
+          </button>
+        </div>
+      )}
+      {signIn === 'needs-signal' && (
+        // The auth client will not ask again for a minute after a failed renewal; a fresh page asks at once.
+        <NoSignal loadedAt={loadedAt} onTryAgain={() => window.location.reload()}>
+          Your sign-in needs signal to renew: you are still signed in, and the kitchen catches up by itself.
+        </NoSignal>
+      )}
+      {loadError !== null &&
+        (loadError.endsWith(NO_CONNECTION_MESSAGE) ? (
+          <NoSignal loadedAt={loadedAt} onTryAgain={loadAgain} />
+        ) : (
+          <div className="page page-alert">
+            <p className="notice notice-error" role="alert">
+              <AsOf loadedAt={loadedAt} /> {loadError}
+            </p>
+            <button className="link-button" type="button" onClick={loadAgain}>
+              Try again
+            </button>
+          </div>
+        ))}
+    </>
+  )
+  if (chef === null) {
+    return (
+      <HashRouter>
+        {banners}
+        <NameChefScreen onCreated={chefSaved} />
+      </HashRouter>
+    )
+  }
 
   // Every write's change applies to the latest state, never to what a screen
   // drew from, so two writes that land close together both stay. The cart
@@ -550,45 +619,7 @@ function Kitchen({
 
   return (
     <HashRouter>
-      {linkShown !== null && (
-        <div className="page page-alert">
-          <p className="notice notice-error" role="alert">
-            {linkShown} You are still signed in.
-          </p>
-          <button className="link-button" type="button" onClick={() => setLinkShown(null)}>
-            Hide this
-          </button>
-        </div>
-      )}
-      {signIn === 'needs-signal' && (
-        <div className="page page-alert">
-          <p className="notice notice-error" role="alert">
-            <AsOf loadedAt={loadedAt} /> Your sign-in needs signal to renew: you are still signed in,
-            and the kitchen catches up by itself once your phone has signal.
-          </p>
-          {/* The auth client will not ask again for a minute after a failed renewal; a fresh page asks at once. */}
-          <button className="link-button" type="button" onClick={() => window.location.reload()}>
-            Try again
-          </button>
-        </div>
-      )}
-      {loadError !== null && (
-        <div className="page page-alert">
-          <p className="notice notice-error" role="alert">
-            <AsOf loadedAt={loadedAt} /> {loadError}
-          </p>
-          <button
-            className="link-button"
-            type="button"
-            onClick={() => {
-              setLoadError(null)
-              setLoads(loads + 1)
-            }}
-          >
-            Try again
-          </button>
-        </div>
-      )}
+      {banners}
       <KitchenContext value={kitchen}>
         <Pages />
       </KitchenContext>

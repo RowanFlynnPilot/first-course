@@ -4,7 +4,7 @@
 // and the files it keeps. How each request is answered, and why an online
 // open never runs an old deploy, is in route.ts.
 
-import { oldCaches, PAGE_WAIT_MS, routeOf, shellAddresses } from './route'
+import { filesNamed, isHashed, oldCaches, PAGE_WAIT_MS, routeOf, shellAddresses } from './route'
 
 declare const self: ServiceWorkerGlobalScope
 /** Written in by vite.config.ts: the cache for this deploy, and its files as paths under the scope ('' is the page). */
@@ -14,15 +14,20 @@ const scope = self.registration.scope
 const files = shellAddresses(scope, SHELL.files)
 const shell = new Set(files)
 
+/**
+ * Keeps the whole deploy, or nothing. Past the browser's own cache (GitHub
+ * Pages lets it keep a file 10 minutes), except a hashed file, whose name is
+ * its content: the page may just have loaded it, and on weak signal a second
+ * copy would compete with the open.
+ */
+async function keepShell(): Promise<void> {
+  const cache = await caches.open(SHELL.cache)
+  await cache.addAll(files.map((file) => new Request(file, { cache: isHashed(file, scope) ? 'default' : 'reload' })))
+}
+
 self.addEventListener('install', (event) => {
-  // Every file from the server, past the browser's own cache (GitHub Pages lets it keep a file 10 minutes),
-  // so the shell is this deploy's whole. One file that fails fails the install, and the worker before stays.
-  event.waitUntil(
-    caches
-      .open(SHELL.cache)
-      .then((cache) => cache.addAll(files.map((file) => new Request(file, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
-  )
+  // One file that fails fails the install, and the worker before stays.
+  event.waitUntil(keepShell().then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => {
@@ -38,22 +43,41 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const route = routeOf(event.request, scope, shell)
   if (route === 'network') return
-  event.respondWith(route === 'page' ? page(event.request) : kept(event.request))
+  event.respondWith(route === 'page' ? page(event) : kept(event.request))
 })
 
 /**
- * The page, from the server whenever it answers in time, checked with it
- * rather than taken from the browser's cache, so an online open runs the
- * newest deploy. With no answer, the page this worker's deploy kept.
+ * The newest deploy whenever it arrives in time, whole; else the page this
+ * worker's deploy kept (route.ts). Another site on the origin can clear every
+ * cache here, this app's too: with nothing kept, the network is all there is,
+ * however slow, and the shell is kept again for the next open.
  */
-async function page(request: Request): Promise<Response> {
+async function page(event: FetchEvent): Promise<Response> {
+  const saved = await caches.open(SHELL.cache).then((cache) => cache.match(scope, { ignoreVary: true }))
+  if (saved === undefined) {
+    event.waitUntil(keepShell())
+    return fetch(event.request)
+  }
   try {
-    return await fetch(request, { cache: 'no-cache', signal: AbortSignal.timeout(PAGE_WAIT_MS) })
-  } catch (cause) {
-    const saved = await caches.open(SHELL.cache).then((cache) => cache.match(scope, { ignoreVary: true }))
-    if (saved === undefined) throw new Error(`No answer for the page, and none kept on this phone: ${String(cause)}`, { cause })
+    return await newest(event.request)
+  } catch {
+    // No signal, too slow, or the host is down.
     return saved
   }
+}
+
+/** The page from the server, checked with it, and every hashed file it names, all within PAGE_WAIT_MS. */
+async function newest(request: Request): Promise<Response> {
+  const signal = AbortSignal.timeout(PAGE_WAIT_MS)
+  const answer = await fetch(request, { cache: 'no-cache', signal })
+  // The host is failing for now. A page that is gone (404) is shown as gone.
+  if (answer.status >= 500) throw new Error(`The site answered ${answer.status}`)
+  const html = await answer.text()
+  const cache = await caches.open(SHELL.cache)
+  const named = filesNamed(html, scope)
+  const have = await Promise.all(named.map((file) => cache.match(file, { ignoreVary: true })))
+  await cache.addAll(named.filter((_, index) => have[index] === undefined).map((file) => new Request(file, { signal })))
+  return new Response(html, { status: answer.status, statusText: answer.statusText, headers: answer.headers })
 }
 
 /**

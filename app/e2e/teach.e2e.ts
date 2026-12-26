@@ -53,6 +53,8 @@ test.describe('what went wrong', () => {
     await expect(before).toContainText(`${flat.sign}. ${flat.fix} (step ${flat.step})`)
     await page.goto(`#/cook/chopped-salad/${flat.step}`)
     await expect(page.locator('.last-time')).toContainText(flat.fix)
+    // Heard as well as seen: the step's live region says it after the step.
+    await expect(page.locator('.cook-count')).toContainText(`Last time: ${flat.sign.charAt(0).toLowerCase()}${flat.sign.slice(1)}. ${flat.fix}`)
     // A step with nothing to fix says nothing about last time.
     const clean = salad.content.steps.findIndex((_, index) => !salad.content.troubles.some((t) => t.step === index + 1)) + 1
     await page.goto(`#/cook/chopped-salad/${clean}`)
@@ -79,7 +81,16 @@ test.describe('back after weeks away', () => {
     const welcome = page.getByRole('region', { name: 'Welcome back' })
     await expect(welcome).toContainText('It has been 5 weeks since your last cook.')
     await expect(welcome).toContainText('Your 2 skills are still yours.')
-    await expect(welcome.getByRole('link', { name: salad.title })).toBeVisible()
+    // The card under it is the way back in, and the only dish the menu names.
+    await expect(welcome.getByRole('link')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: `An easy one to start again: ${salad.title}` })).toBeVisible()
+  })
+
+  test('a week already planned keeps its place on the card', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-11-10T18:00:00-06:00') })
+    await kitchen.open('./', { logs: [{ recipe: salad.id, rating: 2, cookedOn: '2026-10-01' }], plan: ['sheet-pan-sausage'] })
+    await expect(page.getByRole('region', { name: 'Welcome back' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^On this week’s plan: Sheet-pan/ })).toBeVisible()
   })
 
   test('says nothing after three weeks less a day', async ({ page, kitchen }) => {

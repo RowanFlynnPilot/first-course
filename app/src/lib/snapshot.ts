@@ -10,8 +10,10 @@
 // the log it holds. Sign-out forgets it.
 //
 // Checked on the way in like the cart: anything malformed throws, with what
-// is wrong. A copy kept in another format (an older app wrote it) is not
-// wrong, only no use: it is forgotten, and the next load keeps a new one.
+// is wrong, and is forgotten as it does. It is only a copy, and it is read
+// before anything loads: left in place, it would throw on every open, online
+// too, with no way out but deleting the app. A copy kept in another format
+// (an older app wrote it) is not wrong, only no use: it is forgotten quietly.
 
 import { FACIAL_HAIR, GLASSES, HAIR_COLORS, HAIR_STYLES, isIndexOf, SKIN_TONES } from '../components/chefSprites'
 import { EQUIPMENT, type EquipmentId } from '../curriculum/equipment'
@@ -173,13 +175,22 @@ function shopIn(stored: Record<string, unknown>): ServerShop {
 export function loadSnapshot(storage: Storage, owner: string): Snapshot | null {
   const text = storage.getItem(key(owner))
   if (text === null) return null
+  try {
+    const kept = kitchenIn(text)
+    if (kept === null) storage.removeItem(key(owner))
+    return kept
+  } catch (cause) {
+    storage.removeItem(key(owner))
+    throw cause
+  }
+}
+
+/** The kitchen in a stored copy, or null for one in another format. */
+function kitchenIn(text: string): Snapshot | null {
   const stored = JSON.parse(text) as unknown
   if (stored === null || typeof stored !== 'object') throw malformed('it is not a kitchen')
   const fields = stored as Record<string, unknown>
-  if (fields.version !== VERSION) {
-    storage.removeItem(key(owner))
-    return null
-  }
+  if (fields.version !== VERSION) return null
   const { loadedAt, email } = fields
   if (typeof loadedAt !== 'number' || !Number.isFinite(loadedAt)) throw malformed('it has no time it was loaded')
   if (email !== null && typeof email !== 'string') throw malformed('its email is not text')

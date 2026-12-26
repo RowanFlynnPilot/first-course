@@ -9,18 +9,18 @@
 // - Anything not a GET on the app's own site under its path is left to the
 //   network, untouched: Supabase above all. The cook's data never comes from
 //   this cache; the kitchen snapshot (lib/snapshot.ts) is what the app keeps.
-// - The page itself is asked of the network first, every time, and comes from
-//   the cache only when the network gives no answer in PAGE_WAIT_MS. The page
-//   names the deploy's scripts by their hashed names, so a page from the
-//   network runs that deploy.
+// - The page itself is asked of the network first, every time, with whatever
+//   hashed files it names that are not kept yet (a newer deploy's), and all of
+//   it has PAGE_WAIT_MS to arrive. A page alone would open on nothing when its
+//   scripts stall on one bar of signal, with a working app on the phone. In
+//   time, the open runs the newest deploy; if not, the kept page answers.
 // - The deploy's own files (hashed scripts and styles, the fonts, the icons,
 //   the manifest) come from the cache when it has them: a hashed name is its
 //   content, and the rest are hashed into the cache's name (vite.config.ts),
 //   so a deploy that changes one installs a new worker with a new cache.
-//   Anything the cache does not have (a newer deploy's script, while the
-//   worker before it still runs) goes to the network.
+//   A hashed file the cache does not have goes to the network.
 
-/** How long a page request waits for the network before the saved page answers: a store with one bar. */
+/** How long a page, and the new files it names, may take before the kept page answers: a store with one bar. */
 export const PAGE_WAIT_MS = 4000
 
 /** Every cache this app makes is named with this, then the deploy's hash. Other sites share the origin, and their caches. */
@@ -47,7 +47,18 @@ export function routeOf(request: Asked, scope: string, shell: ReadonlySet<string
   // The origin is shared with other sites under other paths: only this app's path is the app's.
   if (url.origin !== home.origin || !url.pathname.startsWith(home.pathname)) return 'network'
   if (request.mode === 'navigate') return 'page'
-  return shell.has(url.origin + url.pathname) ? 'shell' : 'network'
+  return shell.has(url.origin + url.pathname) || isHashed(url.href, scope) ? 'shell' : 'network'
+}
+
+/** Whether a file's name is its content (Vite's hashed scripts and styles), so a copy of it is never old. */
+export function isHashed(address: string, scope: string): boolean {
+  return address.startsWith(new URL('assets/', scope).href)
+}
+
+/** The full addresses of the hashed files a page names: its script, what that script imports, and its styles. */
+export function filesNamed(html: string, scope: string): string[] {
+  const named = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map((match) => new URL(match[1] ?? '', scope).href)
+  return [...new Set(named.filter((address) => isHashed(address, scope)))]
 }
 
 /**

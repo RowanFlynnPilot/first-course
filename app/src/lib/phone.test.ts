@@ -3,8 +3,19 @@
 
 import { describe, expect, it } from 'vitest'
 import { boughtDay, EMPTY_CART, loadCart, saveCart, settleCart } from './cart'
-import { clearCooking, cooksInProgress, loadCooking, RESUME_FOR_MS, saveCooking } from './cooking'
+import {
+  clearCooking,
+  cooksInProgress,
+  cooksSince,
+  forgetCookId,
+  keepCookId,
+  loadCooking,
+  RESUME_FOR_MS,
+  saveCooking,
+  unansweredCook,
+} from './cooking'
 import { memoryStorage } from './memoryStorage'
+import type { CookLog } from './progress'
 import type { Shop } from './shop'
 
 const NOW = Date.parse('2026-10-09T18:00:00-05:00')
@@ -150,6 +161,27 @@ describe('the cooks in progress', () => {
     expect(loadCooking(storage, 'rowan', THIGHS, local(11, 0, 30))).toBeNull()
     clearCooking(storage, 'rowan', THIGHS)
     expect(loadCooking(storage, 'rowan', THIGHS, NOW)).toBeNull()
+  })
+
+  it('are told from older cooks a catch-up brings in: only cooks from the day it began count', () => {
+    const cook = (id: string, cookedOn: string): CookLog => ({ id, recipeId: THIGHS, cookedOn, rating: 2, notes: '', troubles: [] })
+    const older = [cook('a', '2026-10-06'), { ...cook('b', '2026-10-09'), recipeId: 'chopped-salad' }]
+    expect(cooksSince(older, THIGHS, '2026-10-09')).toBe(0)
+    expect(cooksSince([...older, cook('c', '2026-10-09')], THIGHS, '2026-10-09')).toBe(1)
+  })
+
+  it('keep the id of a cook whose save was never answered, until the log holds it', () => {
+    const storage = memoryStorage()
+    expect(unansweredCook(storage, 'rowan', THIGHS, [])).toBeNull()
+    keepCookId(storage, 'rowan', THIGHS, 'cook-1')
+    expect(unansweredCook(storage, 'rowan', THIGHS, [])).toBe('cook-1')
+    expect(unansweredCook(storage, 'rowan', 'chopped-salad', [])).toBeNull()
+    expect(unansweredCook(storage, 'someone-else', THIGHS, [])).toBeNull()
+    // It landed after all: the next cook of the dish is another one.
+    const landed: CookLog = { id: 'cook-1', recipeId: THIGHS, cookedOn: '2026-10-09', rating: 2, notes: '', troubles: [] }
+    expect(unansweredCook(storage, 'rowan', THIGHS, [landed])).toBeNull()
+    forgetCookId(storage, 'rowan', THIGHS)
+    expect(unansweredCook(storage, 'rowan', THIGHS, [])).toBeNull()
   })
 
   it('refuse a malformed one', () => {

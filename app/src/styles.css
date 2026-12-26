@@ -204,6 +204,11 @@ p {
   padding-bottom: 0;
 }
 
+/* No signal: one short notice, its button at the end of it. */
+.notice-signal p {
+  margin: 0;
+}
+
 .status {
   padding: 3rem 1.25rem;
   text-align: center;
@@ -628,6 +633,11 @@ p {
   width: min(16rem, 100%);
 }
 
+/* A dish of the usual on a smaller one, so its name and the road there show on a phone without a scroll. */
+.beat-art:has(.beat-dish) {
+  width: min(10rem, 100%);
+}
+
 /* The chef stands on a plate. */
 .beat-plate {
   position: relative;
@@ -1012,15 +1022,13 @@ p {
 
 /* ── Up next: the tray ── */
 
-/* The title's column may narrow below its longest word (very large text), which then breaks, rather than push the plate off the side. */
+/* The dish's name keeps a column of 9rem or the row to itself: with very large text or zoom the plate
+   wraps under it, rather than leave a column narrower than a word. */
 .tray {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'head plate'
-    'rest rest';
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem 1rem;
-  align-items: start;
+  align-items: flex-start;
   margin-top: 1.5rem;
   padding: 1.25rem;
   background: var(--plate);
@@ -1029,15 +1037,13 @@ p {
 }
 
 .tray-head {
-  grid-area: head;
-}
-
-.tray > .plate {
-  grid-area: plate;
+  flex: 1 1 9rem;
+  min-width: 0;
 }
 
 .tray-rest {
-  grid-area: rest;
+  flex: 1 0 100%;
+  min-width: 0;
 }
 
 .tray .actions {
@@ -1219,12 +1225,44 @@ p {
   cursor: pointer;
 }
 
+/* Drawn here, so an empty box shows by night too: the browser's own is a dark grey on navy. */
 .check-label input {
+  appearance: none;
+  display: grid;
+  place-items: center;
   width: 1.5rem;
   height: 1.5rem;
   margin: 0;
-  accent-color: var(--rim);
+  background: var(--plate);
+  border: 2px solid var(--rim);
+  border-radius: 0.25rem;
   cursor: pointer;
+}
+
+.check-label input:checked {
+  background: var(--rim);
+}
+
+.check-label input:checked::after {
+  content: '';
+  width: 0.375rem;
+  height: 0.75rem;
+  margin-top: -0.1875rem;
+  border: solid var(--on-rim);
+  border-width: 0 0.1875rem 0.1875rem 0;
+  rotate: 45deg;
+}
+
+/* A phone set to its own high-contrast colors keeps its own box. */
+@media (forced-colors: active) {
+  .check-label input {
+    appearance: auto;
+  }
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 /* In the cart: struck through, so what is left stands out. */
@@ -1488,14 +1526,17 @@ input[aria-disabled='true'] {
   gap: 0.75rem;
 }
 
+/* The name takes a row of its own under the plate when it would have less than 9rem beside it. */
 .notice-cooked {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.875rem;
   align-items: center;
 }
 
 .notice-dish {
+  flex: 1 1 9rem;
+  min-width: 0;
   margin: 0;
 }
 
@@ -1689,10 +1730,15 @@ input[aria-disabled='true'] {
 /* ── Recipe page ── */
 
 .recipe-head {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   align-items: center;
+}
+
+.recipe-head > div {
+  flex: 1 1 9rem;
+  min-width: 0;
 }
 
 .skills {
@@ -1937,12 +1983,6 @@ mark {
   stroke-width: 9;
 }
 
-.timer-well {
-  fill: none;
-  stroke: var(--well);
-  stroke-width: 1.25;
-}
-
 /* From one second to the next the rim moves smoothly; under reduced motion it steps. */
 @media (prefers-reduced-motion: no-preference) {
   .timer-left {
@@ -1982,6 +2022,11 @@ mark {
   font: 800 22cqi / 1 var(--display);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
+}
+
+/* "1:29:59" */
+.timer-clock-hours {
+  font-size: 17cqi;
 }
 
 .timer-clock-done {
@@ -2257,20 +2302,6 @@ mark {
   /* The price lines stack instead of sitting side by side (the chef sheet's head wraps by itself). */
   .tab > div {
     flex-wrap: wrap;
-  }
-
-  /* The plate takes a row of its own above the dish's name, which beside it would have a column
-     narrower than a word. */
-  .tray {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'plate'
-      'head'
-      'rest';
-  }
-
-  .recipe-head {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .row-title,

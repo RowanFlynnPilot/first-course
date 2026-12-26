@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router'
 import { EquipmentList } from '../components/EquipmentList'
 import { IngredientList } from '../components/IngredientList'
 import { LockedPage } from '../components/LockedNotice'
-import { PhoneTimer } from '../components/PhoneTimer'
+import { PhoneTimer, PhoneTimerSetup } from '../components/PhoneTimer'
 import { LONG_STEP_CHARACTERS, TimerPlate } from '../components/TimerPlate'
 import { timerDone, useCookTimers, type TimerPlan } from '../components/useCookTimers'
 import { focusNext, useFocusTarget } from '../components/useFocusTarget'
@@ -14,11 +14,11 @@ import { useNow } from '../components/useNow'
 import { usePageTitle } from '../components/usePageTitle'
 import type { EquipmentId } from '../curriculum/equipment'
 import { INGREDIENTS } from '../curriculum/ingredients'
-import type { Recipe, RecipeContent } from '../curriculum/types'
-import { clearCooking, loadCooking, saveCooking } from '../lib/cooking'
+import type { Recipe, RecipeContent, Trouble } from '../curriculum/types'
+import { clearCooking, cooksSince, loadCooking, saveCooking } from '../lib/cooking'
 import { canSpeak, readAloudOn, say, setReadAloud, stepSpeech, stopSpeaking } from '../lib/speech'
 import { clearTimers, loadTimers } from '../lib/timers'
-import { formatClock, inSentence, readyAt } from '../lib/format'
+import { formatClock, inSentence, localDateString, readyAt } from '../lib/format'
 import { cookable, lastNote, lastTroubles, type CookLog } from '../lib/progress'
 import { useKitchen } from '../kitchen'
 
@@ -83,7 +83,7 @@ function CookMode({
       return { from: Math.min(before.from, step), cooksBefore: before.cooksBefore }
     }
     clearTimers(localStorage, userId, recipe.id)
-    return { from: step, cooksBefore: logs.filter((cook) => cook.recipeId === recipe.id).length }
+    return { from: step, cooksBefore: cooksSince(logs, recipe.id, localDateString(new Date())) }
   })
   // Read aloud (lib/speech.ts): this phone's setting for this cook, off unless turned on, and only where
   // the browser has a voice (the setting is per phone, but a browser can lose its voice).
@@ -131,6 +131,9 @@ function CookMode({
   const note = lastNote(recipe.id, logs)
   // What went wrong last time, each fix shown on the step where it is decided (and all of them on step 0).
   const fixes = lastTroubles(recipe, logs)
+  const fixesFor = (which: number) => fixes.filter((trouble) => trouble.step === which)
+  // A step's words with its fixes from last time, for a voice or a screen reader: the lesson is not only for eyes.
+  const inWords = (which: number, text: string) => [text, ...fixesFor(which).map(lastTime)].join(' ')
   const elsewhere = timers.labels.filter((label) => label !== timer?.label)
   // The step just passed had a timer that was never started: the cook tapped
   // on without it, and the recipe gives no other "when". Offered on this step
@@ -184,7 +187,7 @@ function CookMode({
             (one that arrives with its words is often not read), while focus stays on Next step. */}
         <p className="cook-count" aria-live="polite" aria-atomic="true">
           {step === 0 ? 'Before you start' : `Step ${step} of ${last}`}
-          {current !== null && <span className="visually-hidden">. {current.text}</span>}
+          {current !== null && <span className="visually-hidden">. {inWords(step, current.text)}</span>}
         </p>
         <progress className="cook-progress" value={step} max={last} aria-label="Progress through the recipe" />
       </header>
@@ -241,6 +244,11 @@ function CookMode({
               remaining={timers.secondsLeft(label) ?? 0}
               to={`/cook/${recipe.id}/${stepOfTimer(label)}`}
               done={timerDone(label, plan)}
+              onDone={() => {
+                // The order goes with its button: focus moves on to the way forward.
+                focusNext('cook-onward')
+                timers.stop(label)
+              }}
             />
           ))}
         </ul>
@@ -263,6 +271,7 @@ function CookMode({
           ) : (
             <p className="row-note">This browser cannot read steps aloud.</p>
           )}
+          {content.steps.some((each) => each.timer !== null && each.timer.seconds >= LONG_TIMER_SECONDS) && <PhoneTimerSetup />}
           <details className="amounts">
             <summary>Read every step once first</summary>
             <ol className="method">
@@ -292,13 +301,11 @@ function CookMode({
       ) : (
         <section className="cook-body">
           <h1 className="cook-text">{current.text}</h1>
-          {fixes
-            .filter((trouble) => trouble.step === step)
-            .map((trouble) => (
-              <p key={trouble.id} className="notice notice-info last-time">
-                Last time: {inSentence(trouble.sign)}. {trouble.fix}
-              </p>
-            ))}
+          {fixesFor(step).map((trouble) => (
+            <p key={trouble.id} className="notice notice-info last-time">
+              {lastTime(trouble)}
+            </p>
+          ))}
           {timer !== null && (
             <div className="timer" role="timer" aria-live="off">
               {left === null ? (
@@ -358,7 +365,7 @@ function CookMode({
             to={`/cook/${recipe.id}/${step + 1}`}
             ref={onward}
             onClick={() => {
-              if (aloud && following !== undefined) say(stepSpeech(step + 1, last, following.text))
+              if (aloud && following !== undefined) say(stepSpeech(step + 1, last, inWords(step + 1, following.text)))
             }}
           >
             {step === 0 ? 'Everything is out' : 'Next step'}
@@ -383,19 +390,45 @@ function CookMode({
   )
 }
 
+/** "Last time: the eggs went rubbery. Lift the pan off sooner.": a fix, on the step where it is decided. */
+function lastTime(trouble: Trouble): string {
+  return `Last time: ${inSentence(trouble.sign)}. ${trouble.fix}`
+}
+
 /**
  * A timer running on another step, linking to it. Once it is up, it says what
- * to do, here, on whatever step the cook is on. Takes focus when its dashed
- * "start" chip started it.
+ * to do, here, on whatever step the cook is on, until "Done": an order left up
+ * after it was carried out ("take the pan out") reads as a new one two steps
+ * later. Only the cook knows it was, so nothing else takes it away. Takes
+ * focus when its dashed "start" chip started it.
  */
-function TimerChip({ label, remaining, to, done }: { label: string; remaining: number; to: string; done: string }) {
+function TimerChip({
+  label,
+  remaining,
+  to,
+  done,
+  onDone,
+}: {
+  label: string
+  remaining: number
+  to: string
+  done: string
+  onDone: () => void
+}) {
   const chip = useFocusTarget<HTMLAnchorElement>(`timer-chip:${label}`)
   return (
     <li className={remaining === 0 ? 'timer-line' : undefined}>
       <Link className={remaining === 0 ? 'timer-chip timer-chip-done' : 'timer-chip'} to={to} ref={chip}>
         {label}: {remaining === 0 ? 'time is up' : formatClock(remaining)}
       </Link>
-      {remaining === 0 && <span className="timer-done">{done}</span>}
+      {remaining === 0 && (
+        <>
+          <span className="timer-done">{done}</span>
+          <button className="link-button" type="button" aria-label={`Done: ${label}`} onClick={onDone}>
+            Done
+          </button>
+        </>
+      )}
     </li>
   )
 }

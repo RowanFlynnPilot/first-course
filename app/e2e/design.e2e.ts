@@ -26,19 +26,19 @@ test.describe('the menu so far', () => {
     const first = shelf.getByRole('list', { name: /^First course/ })
     await expect(first).toHaveAccessibleName('First course 4 of 8 skills')
     await expect(first.getByRole('link', { name: 'Chopped salad with lemon vinaigrette: mastered' })).toBeVisible()
-    await expect(first.getByRole('link', { name: 'Grilled cheese: cooked' })).toBeVisible()
+    await expect(first.getByRole('link', { name: 'Grilled cheese: rough so far' })).toBeVisible()
     await expect(first.getByRole('link', { name: 'Spaghetti aglio e olio: ready to cook' })).toBeVisible()
     await expect(shelf.getByRole('list', { name: /^The usual/ })).toHaveAccessibleName('The usual 0 of 7 cooked')
     await expect(shelf.getByRole('link', { name: 'Pad thai: locked' })).toBeVisible()
-    await shelf.getByRole('link', { name: 'Grilled cheese: cooked' }).click()
+    await shelf.getByRole('link', { name: 'Grilled cheese: rough so far' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Grilled cheese' })).toBeVisible()
   })
 
-  test('it sits after the chef and before the suggestion', async ({ page, kitchen }) => {
+  test('it sits after the chef and the suggestion: tonight’s dish comes first', async ({ page, kitchen }) => {
     await kitchen.open('./', MIDWAY)
     await expect(page.locator('.shelf')).toBeVisible()
     const order = await page.evaluate(() =>
-      ['.chef-card', '.shelf', '.tray'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1),
+      ['.chef-card', '.tray', '.shelf'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1),
     )
     expect(order[0]).toBeLessThan(order[1] ?? 0)
     expect(order[1]).toBeLessThan(order[2] ?? 0)
@@ -119,9 +119,18 @@ test.describe('the iPhone’s own timer', () => {
       await page.getByRole('button', { name: 'Start 15:00 timer' }).click()
       const link = page.getByRole('link', { name: 'Also start the iPhone’s timer' })
       await expect(link).toHaveAttribute('href', /^shortcuts:\/\/run-shortcut\?name=First%20Course%20timer&input=text&text=(901|900|899)$/)
-      await page.getByText('Set it up once').click()
+      await expect(page.getByText('Works once the shortcut is set up.')).toBeVisible()
+      await page.getByText('First time? Set up the iPhone’s timer').click()
       await expect(page.getByText('First Course timer', { exact: true })).toBeVisible()
       await expect(page.getByText(/Tap minutes and choose seconds\./)).toBeVisible()
+    })
+
+    test('it can be set up on step 0, before anything is hot, only where a timer is long', async ({ page, kitchen }) => {
+      await kitchen.open('#/cook/sheet-pan-sausage/0', SALAD_DONE)
+      await expect(page.getByText('First time? Set up the iPhone’s timer')).toBeVisible()
+      await page.goto('./#/cook/chopped-salad/0')
+      await expect(page.getByText('Before you start')).toBeVisible()
+      await expect(page.getByText(/^First time\?/)).toHaveCount(0)
     })
   })
 
@@ -143,7 +152,7 @@ test.describe('the iPhone’s own timer', () => {
     await page.getByRole('button', { name: 'Start 15:00 timer' }).click()
     await expect(page.getByText(/Set your phone’s own timer to match\./)).toBeVisible()
     await expect(page.getByRole('link', { name: /Also start the/ })).toHaveCount(0)
-    await expect(page.getByText('Set it up once')).toHaveCount(0)
+    await expect(page.getByText(/^First time\?/)).toHaveCount(0)
   })
 })
 

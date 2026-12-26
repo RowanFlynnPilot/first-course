@@ -79,6 +79,13 @@ describe('the kitchen kept on the phone', () => {
     expect(() => loadSnapshot(storage, 'rowan')).toThrow('it is not a kitchen')
   })
 
+  it('is forgotten as it is refused, so the next open loads the kitchen instead of failing for good', () => {
+    // As after going back to a deploy that does not know a trouble the cook had checked off.
+    const storage = storedWith({ logs: [{ ...KITCHEN.logs[0], troubles: ['not-a-trouble'] }] })
+    expect(() => loadSnapshot(storage, 'rowan')).toThrow('not-a-trouble')
+    expect(loadSnapshot(storage, 'rowan')).toBeNull()
+  })
+
   it('refuses a recipe, ingredient or tool the menu no longer has, rather than drop it quietly', () => {
     expect(() => loadSnapshot(storedWith({ plan: ['unicorn-stew'] }), 'rowan')).toThrow('unicorn-stew')
     expect(() => loadSnapshot(storedWith({ pantry: ['unicorn'] }), 'rowan')).toThrow(

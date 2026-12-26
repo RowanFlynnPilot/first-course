@@ -722,3 +722,23 @@ has been tried on a device yet (the README lists what to check).
   split into topic files; one file per recipe; a WebKit e2e run; and invite
   links. CLAUDE.md keeps them under "Security: open items" and "Later,
   unscheduled".
+- **The twelfth review** (December 26, 2026): three reviewers (logic and
+  offline, screens and accessibility, the cues and troubles) of round 11,
+  which had never been deployed: 00011 waited on a push whose command had
+  changed (from version 3 the Supabase CLI needs `--remote`). Rowan's calls:
+  the shelf goes under the suggestion, always; next come dishes made your own
+  once mastered, and order prices a cook can correct. Fixed before shipping:
+  - Offline: a new page whose scripts stalled opened on nothing; another
+    site on the origin could clear the kept app; a 503 was shown as the
+    page; a malformed kept kitchen threw on every open; a cook saved on weak
+    signal was logged twice if the phone closed the app before the retry; a
+    catch-up could take away the way back to a cook in progress.
+  - At the stove: a finished timer's order stayed up for the rest of the
+    recipe, reading as a new one; last time's fixes were seen but not heard;
+    "no signal" looked like a failure and took a quarter of the screen.
+  - The menu: Welcome back and the card named two dishes; the plate squeezed
+    a dish's name mid-word at large text; an empty checkbox was hard to see
+    by night; the usual's moment opened scrolled past its own title.
+  - The recipes: 31 troubles and 3 cues reworded (fixes that moved a hot pan
+    without an oven mitt, or did not match their step), and "undercooked"
+    added to seven raw-meat recipes, both now tested.

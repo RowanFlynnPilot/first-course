@@ -344,15 +344,19 @@ export function lastNote(recipeId: string, logs: readonly CookLog[]): string | n
   return latest === null ? null : latest.notes
 }
 
+/** One skill on the road to a recipe: the recipe that taught it, and the day of that recipe's first good cook. */
+export interface SkillStep {
+  readonly technique: TechniqueId
+  readonly teacher: Recipe
+  readonly learnedOn: string
+}
+
 /**
  * The road to a recipe: each skill it needs, the recipe that taught it, and
  * the day of that recipe's first good cook. The usual's moment shows it, so
  * the dish in reach reads as earned, cook by cook.
  */
-export function skillRoad(
-  recipe: Recipe,
-  logs: readonly CookLog[],
-): { technique: TechniqueId; teacher: Recipe; learnedOn: string }[] {
+export function skillRoad(recipe: Recipe, logs: readonly CookLog[]): SkillStep[] {
   return recipe.requires.map((technique) => {
     const teacher = teacherOf(technique)
     const learnedOn = logs

@@ -82,7 +82,7 @@ test.describe('leveling up', () => {
     await expect(beat.getByRole('link')).toHaveCount(0)
     // The plate is round, at the size the moment asks for (its laid-out size: it scales in as it opens).
     const plate = await beat.locator('.beat-plate').evaluate((element) => [(element as HTMLElement).offsetWidth, (element as HTMLElement).offsetHeight])
-    expect(plate[0]).toBeGreaterThan(200)
+    expect(plate[0]).toBe(160)
     expect(plate[0]).toBe(plate[1])
     await beat.getByRole('button', { name: 'Back to the menu' }).click()
     // Behind the moment the menu is hidden from assistive tech, so the notice is read only now.

@@ -91,7 +91,7 @@ export function packagesOf(count: number, label: string): string {
 }
 
 // Words that keep their capital in the middle of a sentence.
-const PROPER = new Set(['American', 'Dijon', 'Thai'])
+const PROPER = new Set(['American', 'Dijon', 'I', 'Thai'])
 
 /** A name as it reads mid-sentence: "kosher salt", but "Thai green curry paste". */
 export function inSentence(name: string): string {

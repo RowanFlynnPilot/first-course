@@ -10,6 +10,7 @@
 
 import { addDays } from './freshness'
 import { localDateString } from './format'
+import type { CookLog } from './progress'
 
 /** A cook in progress. */
 export interface Cooking {
@@ -23,9 +24,11 @@ export interface Cooking {
    */
   readonly from: number
   /**
-   * How many cooks of the recipe the log held when this one began: one more
-   * means it was logged, here or on another device, and the menu stops
-   * asking about it. A second cook of a dish the same day still comes back.
+   * How many cooks of the recipe the log held for that day when this one
+   * began (cooksSince): one more means it was logged, here or on another
+   * device, and the menu stops asking about it. A second cook of a dish the
+   * same day still comes back, and an older cook that a catch-up brings in
+   * (this phone opened on a kitchen from before it) is not taken for this one.
    */
   readonly cooksBefore: number
   /** When it was last on screen, in milliseconds. */
@@ -85,6 +88,34 @@ export function cooksInProgress(storage: Storage, owner: string, now: number): C
     return cooking === null ? [] : [cooking]
   })
   return cooks.toSorted((a, b) => b.at - a.at)
+}
+
+/** How many cooks of a recipe the log holds from `day` on ("2026-10-10"). */
+export function cooksSince(logs: readonly CookLog[], recipeId: string, day: string): number {
+  return logs.filter((log) => log.recipeId === recipeId && log.cookedOn >= day).length
+}
+
+// The id of a cook being saved, kept from the first tap on Save until an
+// answer comes back. On weak signal the cook can land and its answer be lost;
+// a form opened again, after the phone closed the app, then saves the same
+// cook, not a second one (cookLogs.ts: insertCookLog).
+const savingKey = (owner: string, recipeId: string) => `first-course:saving:${owner}:${recipeId}`
+
+/**
+ * The id of this recipe's cook whose save was never answered, or null. Once
+ * the log holds it, it landed: the next cook is another one.
+ */
+export function unansweredCook(storage: Storage, owner: string, recipeId: string, logs: readonly CookLog[]): string | null {
+  const id = storage.getItem(savingKey(owner, recipeId))
+  return id === null || logs.some((log) => log.id === id) ? null : id
+}
+
+export function keepCookId(storage: Storage, owner: string, recipeId: string, id: string) {
+  storage.setItem(savingKey(owner, recipeId), id)
+}
+
+export function forgetCookId(storage: Storage, owner: string, recipeId: string) {
+  storage.removeItem(savingKey(owner, recipeId))
 }
 
 export function saveCooking(storage: Storage, owner: string, cooking: Cooking) {

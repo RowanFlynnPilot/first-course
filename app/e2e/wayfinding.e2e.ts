@@ -95,6 +95,7 @@ test.describe('the next move', () => {
   })
 
   test('once a dish of the usual is in reach, the menu suggests it first', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-10-03T18:00:00-05:00') })
     const burger = recipeById('double-smash-burger')
     await kitchen.open('./', { logs: pathTo(burger, []).map((recipe) => ({ recipe: recipe.id, rating: 2 as const })) })
     await expect(page.getByRole('heading', { name: 'Cook this next: Double smash burger with oven fries' })).toBeVisible()

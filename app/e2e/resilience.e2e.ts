@@ -43,9 +43,11 @@ test.describe('no signal at all', () => {
     await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0)
     kitchen.backend.restoreSignal()
     // The auth client renews in the background once its minute's wait is over, and the kitchen opens by
-    // itself. One jump past that minute; the kitchen's reads then go out on the clock as it runs.
-    await page.clock.runFor('01:10')
-    await expect(page.getByText('Cook this next')).toBeVisible()
+    // itself. A few seconds at a time: one long jump can pass the reads' 15-second limit on a busy machine.
+    await expect(async () => {
+      await page.clock.runFor('00:05')
+      await expect(page.getByText('Cook this next')).toBeVisible({ timeout: 500 })
+    }).toPass({ timeout: 25_000 })
   })
 })
 
@@ -127,6 +129,23 @@ test.describe('weak signal and other devices', () => {
     await page.getByRole('button', { name: 'Save this cook' }).click()
     await expect(noticeDish(page)).toHaveText(/: Nailed it$/)
     expect(kitchen.backend.table('cook_logs')).toMatchObject([{ rating: 3 }])
+  })
+
+  test('a save whose answer was lost is not logged twice when the phone closed the app before the retry', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/chopped-salad/log', FRESH)
+    await page.getByRole('radio', { name: /^Decent/ }).check()
+    kitchen.backend.loseNextAnswer('cook_logs', 'POST')
+    await page.getByRole('button', { name: 'Save this cook' }).click()
+    await expect(page.getByRole('alert')).toContainText('Could not save this cook')
+    // Opened again with no signal, on the kitchen the phone kept, which does not hold the cook.
+    kitchen.backend.loseSignal()
+    await page.reload()
+    await expect(page.getByText(/^No signal\./)).toBeVisible()
+    kitchen.backend.restoreSignal()
+    await page.getByRole('radio', { name: /^Decent/ }).check()
+    await page.getByRole('button', { name: 'Save this cook' }).click()
+    await expect(noticeDish(page)).toHaveText(/: Decent$/)
+    expect(kitchen.backend.table('cook_logs')).toHaveLength(1)
   })
 
   test('a delete whose answer was lost is done on the retry', async ({ page, kitchen }) => {

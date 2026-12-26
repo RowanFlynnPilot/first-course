@@ -71,6 +71,7 @@ test.describe('changing and deleting a cook', () => {
   })
 
   test('a cook that is not in the log says so, without failing the app', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-10-03T18:00:00-05:00') })
     await kitchen.open('#/cook-log/not-a-cook', ONE_SALAD)
     await expect(page.getByRole('heading', { name: 'That cook is not in your log' })).toBeVisible()
     await page.getByRole('link', { name: 'Menu' }).click()

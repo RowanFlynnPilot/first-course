@@ -4,7 +4,7 @@
 // stage without a second build.
 
 import { describe, expect, it } from 'vitest'
-import { oldCaches, routeOf, shellAddresses } from './route'
+import { filesNamed, oldCaches, routeOf, shellAddresses } from './route'
 
 const SCOPE = 'https://rowanflynnpilot.github.io/first-course/'
 const SHELL = new Set(shellAddresses(SCOPE, ['', 'assets/index-OLD.js', 'assets/index-OLD.css', 'fonts/atkinson.woff2', 'icon-192.png']))
@@ -37,12 +37,27 @@ describe('the service worker’s routes', () => {
     expect(routeOf(get(`${SCOPE}icon-192.png?v=2`), SCOPE, SHELL)).toBe('shell')
   })
 
-  it('sends a newer deploy’s files to the network, so a page from the network runs its own scripts', () => {
-    // The page came from the network and names the new deploy's scripts; the worker still running is the old one.
-    expect(routeOf(get(`${SCOPE}assets/index-NEW.js`), SCOPE, SHELL)).toBe('network')
-    expect(routeOf(get(`${SCOPE}assets/index-NEW.css`), SCOPE, SHELL)).toBe('network')
+  it('answers a newer deploy’s hashed files from the cache too, where the page that named them put them', () => {
+    // The worker still running is the old one. A hashed name is its content, so a kept copy is never old,
+    // and one that is not kept goes to the network (worker.ts).
+    expect(routeOf(get(`${SCOPE}assets/index-NEW.js`), SCOPE, SHELL)).toBe('shell')
+    expect(routeOf(get(`${SCOPE}assets/index-NEW.css`), SCOPE, SHELL)).toBe('shell')
+    // A file whose name is not its content is only answered when this deploy kept it.
+    expect(routeOf(get(`${SCOPE}icon-new.png`), SCOPE, SHELL)).toBe('network')
     // The worker's own script is never kept: the browser checks it with the server on every open.
     expect(routeOf(get(`${SCOPE}sw.js`), SCOPE, SHELL)).toBe('network')
+  })
+
+  it('finds the hashed files a page names, wherever the site is served from', () => {
+    const html = `<link rel="icon" href="/first-course/icon.svg"><script type="module" crossorigin src="/first-course/assets/index-NEW.js"></script>
+      <link rel="modulepreload" href="/first-course/assets/react-A.js"><link rel="stylesheet" href="./assets/index-NEW.css">
+      <link rel="modulepreload" href="/first-course/assets/react-A.js"><a href="https://example.com/assets/x.js">x</a>`
+    expect(filesNamed(html, SCOPE)).toEqual([
+      `${SCOPE}assets/index-NEW.js`,
+      `${SCOPE}assets/react-A.js`,
+      `${SCOPE}assets/index-NEW.css`,
+    ])
+    expect(filesNamed('<h1>Sign in to the store’s Wi-Fi</h1>', SCOPE)).toEqual([])
   })
 
   it('clears this app’s older caches once a new deploy’s worker takes over, and no other site’s', () => {

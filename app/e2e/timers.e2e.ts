@@ -22,11 +22,32 @@ test.describe('timers in cook mode', () => {
     await expect(chip).toHaveClass(/timer-chip-done/)
     await expect.poll(() => page.evaluate(() => (window as unknown as { beeps: number }).beeps)).toBe(3)
 
+    // Its order stays through the next steps, until the cook says it is done.
+    await page.getByRole('link', { name: 'Next step' }).click()
+    await expect(page.getByText('Step 5 of 8')).toBeVisible()
+    await expect(page.locator('.timer-line .timer-done')).toBeVisible()
+    await page.getByRole('link', { name: 'Back' }).click()
+
     await chip.click()
     await expect(page.getByText('Step 3 of 8')).toBeVisible()
     await expect(page.getByRole('timer')).toContainText('Time is up')
     await page.getByRole('button', { name: 'Clear timer' }).click()
     await expect(page.getByRole('button', { name: 'Start 15:00 timer' })).toBeVisible()
+  })
+
+  test('"Done" beside a finished timer takes its order away, for good', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-10-03T18:00:00-05:00') })
+    await kitchen.open('#/cook/sheet-pan-sausage/3', SALAD_DONE)
+    await page.getByRole('button', { name: 'Start 15:00 timer' }).click()
+    await page.getByRole('link', { name: 'Next step' }).click()
+    await expect(page.getByRole('button', { name: 'Done: Potatoes' })).toHaveCount(0)
+    await page.clock.fastForward('15:00')
+    await page.getByRole('button', { name: 'Done: Potatoes' }).click()
+    await expect(page.locator('.timer-strip')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Next step' })).toBeFocused()
+    await page.getByRole('link', { name: 'Next step' }).click()
+    await expect(page.getByText('Step 5 of 8')).toBeVisible()
+    await expect(page.locator('.timer-strip')).toHaveCount(0)
   })
 
   test('a finished timer rings every 5 seconds until a tap, and gives up after 2 minutes', async ({ page, kitchen }) => {

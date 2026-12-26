@@ -10,9 +10,9 @@ import type { Recipe } from '../curriculum/types'
 import { earnedBadges, type BadgeId } from './badges'
 import { unlockedExtras, type ExtraId } from './extras'
 import { keptPerCookCents, type Prices } from './cost'
-import { skillList } from './format'
+import { listOf, skillList } from './format'
 import { levelForXp, rankIndexForLevel, RANKS, totalXp, XP_COOKS_PER_RECIPE, type RankIndex } from './leveling'
-import { learnedTechniques, recipeState, type CookLog, type Rating } from './progress'
+import { lastTroubles, learnedTechniques, recipeState, skillRoad, type CookLog, type Rating, type SkillStep } from './progress'
 
 export interface CookNotice {
   readonly cookedId: string
@@ -33,8 +33,8 @@ export interface CookNotice {
   readonly promotion: RankIndex | null
   /** Badges this cook earned. */
   readonly badges: readonly BadgeId[]
-  /** Dishes of the usual whose skills are now all learned. Each one is its own moment, not a line. */
-  readonly usualUnlocked: readonly Recipe[]
+  /** Dishes of the usual whose skills are now all learned, each with the road there. Each one is its own moment, not a line. */
+  readonly usualUnlocked: readonly { readonly recipe: Recipe; readonly road: readonly SkillStep[] }[]
   /** Course recipes this cook unlocked, which the menu links to. */
   readonly readyNow: readonly Recipe[]
   /** Extras this cook earned, which the menu offers to put on. */
@@ -62,6 +62,10 @@ export function cookNotice(
   if (recipeState(recipe, before) !== 'mastered' && recipeState(recipe, after) === 'mastered') {
     cooking.push(`${recipe.title} is mastered.`)
   }
+  // What the cook checked off is why the next one goes better: say where the fixes will be.
+  const steps = [...new Set(lastTroubles(recipe, [log]).map((trouble) => trouble.step))].toSorted((a, b) => a - b)
+  if (steps.length === 1) cooking.push(`Next time, the fix shows on step ${steps[0]}.`)
+  if (steps.length > 1) cooking.push(`Next time, the fixes show on steps ${listOf(steps.map(String))}.`)
 
   const xpBefore = totalXp(before)
   const xpAfter = totalXp(after)
@@ -92,7 +96,7 @@ export function cookNotice(
     standing,
     promotion: promoted ? rankAfter : null,
     badges: earnedBadges(after, prices).filter((id) => !hadBadges.has(id)),
-    usualUnlocked: unlocked.filter((other) => other.tier === 5),
+    usualUnlocked: unlocked.filter((other) => other.tier === 5).map((other) => ({ recipe: other, road: skillRoad(other, after) })),
     readyNow: unlocked.filter((other) => other.tier !== 5),
     newExtras: unlockedExtras(after).filter((other) => !hadExtras.has(other)),
   }

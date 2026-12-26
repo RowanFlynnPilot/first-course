@@ -67,6 +67,7 @@ describe('format', () => {
     expect(inSentence('Kosher salt')).toBe('kosher salt')
     expect(inSentence('Thai green curry paste')).toBe('Thai green curry paste')
     expect(inSentence('Chef’s knife')).toBe('chef’s knife')
+    expect(inSentence('I drained the pasta too soon')).toBe('I drained the pasta too soon')
   })
 
   it('reads a price the way a cook types it', () => {

@@ -129,14 +129,17 @@ export function RecipePlate({
   decorative?: boolean
 }) {
   const state = recipeState(recipe, logs)
+  const good = goodCooks(recipe, logs)
+  // Cooked, but only Rough: the plate shows an outline, not a yolk, and its name says so.
+  const words = state === 'cooked' && good === 0 ? 'Rough so far' : STATE_LABELS[state]
   return (
     <Plate
       state={state}
-      goodCooks={goodCooks(recipe, logs)}
+      goodCooks={good}
       size={size}
       celebrate={celebrate}
       dish={recipe.tier === 5 ? usualDish(recipe) : undefined}
-      label={named ? `${recipe.title}: ${STATE_LABELS[state].toLowerCase()}` : STATE_LABELS[state]}
+      label={named ? `${recipe.title}: ${words.toLowerCase()}` : words}
       decorative={decorative}
     />
   )

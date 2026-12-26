@@ -38,7 +38,11 @@ test.describe('opening with no signal', () => {
     const reload = await page.reload()
     expect(reload?.fromServiceWorker()).toBe(true)
     // As of the load at six, not the open half an hour later.
-    await expect(page.getByRole('alert')).toHaveText(/^Your kitchen as of 6:00 PM\. .*No connection\. Check your signal and try again\.$/)
+    await expect(page.getByRole('status').filter({ hasText: 'No signal' })).toHaveText(
+      /^No signal\. Your kitchen as of 6:00 PM\. You can still cook and check off your list\.\s*$/,
+    )
+    // Working as it should, not a failure.
+    await expect(page.getByRole('alert')).toHaveCount(0)
     await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
     await expect(page.getByRole('link', { name: /Remy/ })).toBeVisible()
 
@@ -60,12 +64,17 @@ test.describe('opening with no signal', () => {
     await shellKept(page)
     await noSignal(context, kitchen.backend)
     await page.reload()
-    await expect(page.getByRole('alert')).toContainText('No connection')
+    await expect(page.getByText(/^No signal\./)).toBeVisible()
     // Meanwhile another device logged a cook.
     kitchen.backend.writeElsewhere('cook_logs', { recipe_id: 'chopped-salad', rating: 2, cooked_on: '2026-10-02', notes: '' })
     await signal(context, kitchen.backend)
+    // At the stove it is one line.
+    await page.goto('./#/cook/chopped-salad/1')
+    await expect(page.getByText('No signal. Your steps and timers still work.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+    await page.goto('./#/')
     await page.getByRole('button', { name: 'Try again' }).click()
-    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByText(/^No signal\./)).toHaveCount(0)
     await expect(page.locator('a.row').filter({ hasText: 'Chopped salad' })).toContainText('2 of 3 good cooks')
   })
 
@@ -92,8 +101,8 @@ test.describe('opening with no signal', () => {
     await expect(page.getByRole('heading', { name: 'No connection' })).toHaveCount(0)
     // The auth client tries the renewal for about half a minute before it gives up.
     await page.clock.runFor('00:45')
-    await expect(page.getByRole('alert')).toHaveText(
-      'Your kitchen as of 6:00 PM. Your sign-in needs signal to renew: you are still signed in, and the kitchen catches up by itself once your phone has signal.',
+    await expect(page.getByRole('status').filter({ hasText: 'No signal' })).toHaveText(
+      'No signal. Your kitchen as of 6:00 PM. You can still cook and check off your list. Your sign-in needs signal to renew: you are still signed in, and the kitchen catches up by itself.',
     )
     await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0)
     // A write needs signal; a check in the cart does not.
@@ -103,7 +112,7 @@ test.describe('opening with no signal', () => {
     await signal(context, kitchen.backend)
     // The auth client renews in the background once its minute's wait is over; the same kitchen catches up.
     await page.clock.runFor('01:10')
-    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByText(/^No signal\./)).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'This week', level: 1 })).toBeVisible()
     await page.getByRole('link', { name: 'Menu' }).click()
     await expect(page.locator('a.row').filter({ hasText: 'Chopped salad' })).toContainText('2 of 3 good cooks')
@@ -126,7 +135,7 @@ test.describe('opening with no signal', () => {
     await noSignal(context, kitchen.backend)
     await page.reload()
     await page.clock.runFor('00:45')
-    await expect(page.getByRole('alert')).toContainText('Your sign-in needs signal to renew')
+    await expect(page.getByText(/Your sign-in needs signal to renew/)).toBeVisible()
     kitchen.backend.endSessions()
     await signal(context, kitchen.backend)
     await page.clock.runFor('01:10')
@@ -173,5 +182,42 @@ test.describe('a new deploy', () => {
     await page.reload()
     await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
     await expect(page.locator('meta[name="deploy"]')).toHaveCount(0)
+  })
+
+  test('a new page whose scripts do not arrive, or a host that is failing, opens the kept page', async ({ page, context, kitchen }) => {
+    await kitchen.open('./', SALAD_DONE)
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+    await shellKept(page)
+
+    // One bar of signal: the new deploy's small page gets through, and its scripts stall.
+    await context.route('**/assets/index-NEWDEPLOY.js', () => {})
+    await context.route('**/first-course/', async (route) => {
+      const served = await route.fetch()
+      const text = (await served.text()).replace(/assets\/index-[^"]+\.js/, 'assets/index-NEWDEPLOY.js')
+      await route.fulfill({ response: served, body: text })
+    })
+    await page.reload()
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking', { timeout: 10_000 })
+    await expect(page.locator('script[src*="NEWDEPLOY"]')).toHaveCount(0)
+
+    await context.unrouteAll()
+    await context.route('**/first-course/', (route) => route.fulfill({ status: 503, body: 'Service unavailable' }))
+    await page.reload()
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+  })
+
+  test('keeps the app again after another site on the origin clears every cache', async ({ page, context, kitchen }) => {
+    await kitchen.open('./', SALAD_DONE)
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+    await shellKept(page)
+    await page.evaluate(async () => {
+      for (const name of await caches.keys()) await caches.delete(name)
+    })
+    await page.reload()
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+    await page.waitForFunction(async () => (await caches.match(new URL('./', location.href).href, { ignoreVary: true })) !== undefined)
+    await noSignal(context, kitchen.backend)
+    await page.reload()
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
   })
 })

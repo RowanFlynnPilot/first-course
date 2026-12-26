@@ -105,6 +105,7 @@ test.describe('a cook the phone interrupted', () => {
   })
 
   test('“Not cooking it now” forgets it, timers and all', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-10-03T18:00:00-05:00') })
     await kitchen.open('#/cook/sheet-pan-sausage/3', SALAD_DONE)
     await page.getByRole('button', { name: 'Start 15:00 timer' }).click()
     await page.goto('./')

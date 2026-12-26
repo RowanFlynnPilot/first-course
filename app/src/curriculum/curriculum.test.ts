@@ -17,6 +17,28 @@ const techniqueIds = Object.keys(TECHNIQUES) as TechniqueId[]
 /** Characters in one step's text. Roughly ten lines in cook mode at 390px wide. */
 const STEP_MAX = 360
 
+/** "lift the pan off the burner", "slide the skillet onto a cool burner", "swirling the pan by its handle". */
+const MOVES_A_PAN = /\b(?:move|moving|slide|sliding|lift|lifting|tilt|tilting|tip|tipping|swirl|swirling|take|taking) (?:the|that) (?:skillet|pan|saucepan|pot)\b/i
+
+/** The same for a fix, which may also move an oven rack, or say only "lift it off" or "pull the pan out". */
+const MOVES_SOMETHING_HOT = new RegExp(
+  `${MOVES_A_PAN.source}|\\b(?:move|slide|lift|take|pull|put|set) (?:the|that) (?:oven rack|rack|skillet|sheet pan|pan|saucepan|pot)\\b|\\b(?:lift|lifting|take|taking|slide|sliding) it off\\b`,
+  'i',
+)
+
+/**
+ * Recipes with raw meat and a safe temperature, but no trouble about undercooked meat, and why. In
+ * each, the meat goes on cooking after its check, or is cut too thin to stay raw inside a browned
+ * outside. The step still checks it with the thermometer.
+ */
+const NO_UNDERCOOKED_TROUBLE: Readonly<Record<string, string>> = {
+  'weeknight-meat-sauce': 'crumbled ground beef, which then simmers in the sauce for 20 minutes',
+  'ragu-bolognese': 'crumbled ground beef, which then simmers for 2½ hours',
+  'thai-green-curry': 'thin strips that simmer in the sauce, and go on simmering after the check',
+  'beef-and-broccoli': 'slices ¼ inch thick, stirred until browned, then cooked again in the bubbling sauce',
+  'pad-thai': 'thin strips browned on every side, then tossed again in the hot noodles',
+}
+
 /** Everything that sits on a burner. */
 const STOVETOP: readonly EquipmentId[] = [
   'small-nonstick-skillet',
@@ -362,12 +384,10 @@ describe('written recipes', () => {
   })
 
   it('move, tilt, tip or swirl a pan that has been on the heat only with an oven mitt', () => {
-    // "lift the pan off the burner", "slide the skillet onto a cool burner", "swirling the pan by its handle".
-    const movesAPan = /\b(?:move|moving|slide|sliding|lift|lifting|tilt|tilting|tip|tipping|swirl|swirling|take|taking) (?:the|that) (?:skillet|pan|saucepan|pot)\b/i
     for (const { id, content } of written) {
       for (const [index, step] of content.steps.entries()) {
         const words = `${step.text} ${step.why ?? ''}`
-        if (!movesAPan.test(words)) continue
+        if (!MOVES_A_PAN.test(words)) continue
         expect(words, `${id} step ${index + 1}`).toMatch(/oven mitt/i)
         expect(content.equipment, `${id} step ${index + 1}`).toContain('oven-mitts')
       }
@@ -625,6 +645,38 @@ describe('teaching after the cook', () => {
         expect(step, `${recipe.id} ${id}`).toBeGreaterThanOrEqual(1)
         expect(step, `${recipe.id} ${id}`).toBeLessThanOrEqual(steps.length)
       }
+    }
+  })
+
+  it('name an oven mitt in every fix that moves a hot pan or an oven rack', () => {
+    // The step above names one too, but the fix is what the cook acts on.
+    let checked = 0
+    for (const { id, content } of RECIPES) {
+      for (const trouble of content.troubles) {
+        if (!MOVES_SOMETHING_HOT.test(trouble.fix)) continue
+        checked++
+        expect(trouble.fix, `${id} ${trouble.id}`).toMatch(/\bmitts?\b/i)
+        expect(content.equipment, `${id} ${trouble.id}`).toContain('oven-mitts')
+      }
+    }
+    // The check finds something to check: the scrambled eggs, the pan sauce, the carbonara, the broiled tikka.
+    expect(checked).toBeGreaterThanOrEqual(8)
+  })
+
+  it('offer undercooked meat as a trouble wherever a step checks a safe temperature, with that temperature in the fix', () => {
+    for (const { id, content } of RECIPES) {
+      const temperatures = meatSafety(content).filter((safety) => typeof safety === 'number')
+      const undercooked = content.troubles.filter(({ sign }) => /\bundercooked\b|\bunder \d+°F/i.test(sign))
+      if (temperatures.length === 0 || Object.hasOwn(NO_UNDERCOOKED_TROUBLE, id)) {
+        expect(undercooked, `${id} needs no trouble about undercooked meat`).toEqual([])
+        continue
+      }
+      expect(undercooked.length, `${id}: no trouble about undercooked meat`).toBe(1)
+      for (const temperature of temperatures) expect(undercooked[0]!.fix, id).toContain(`${temperature}°F`)
+    }
+    // Every exception is a recipe that would need the trouble otherwise.
+    for (const id of Object.keys(NO_UNDERCOOKED_TROUBLE)) {
+      expect(meatSafety(recipeById(id).content).some((safety) => typeof safety === 'number'), id).toBe(true)
     }
   })
 
