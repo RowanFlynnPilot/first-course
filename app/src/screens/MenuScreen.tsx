@@ -911,7 +911,7 @@ function UpNext({
                 ? `${formatMinutes(content.totalMinutes)} once the meat has thawed.`
                 : `${formatMinutes(content.totalMinutes)}: start now and eat around ${readyAt(now, content.totalMinutes)}.`}{' '}
               {formatCents(cookCostPerServingCents(content, shop.prices))} a serving instead of{' '}
-              {formatCents(orderCostPerServingCents(content))} delivered.
+              {formatCents(orderCostPerServingCents(recipe, shop.prices))} delivered.
               {groceries === 'fresh' &&
                 by !== null &&
                 ` ${by === today ? 'Cook it today' : `Cook it by ${dayName(by, today)}`}, while the meat is fresh.`}

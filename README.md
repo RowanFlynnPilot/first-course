@@ -60,7 +60,7 @@ cd C:\Users\rpfly\Projects\first-course; npx supabase link --project-ref <your-p
 npx supabase db push --remote
 ```
 
-Applies eleven migrations, each with explicit grants and row-level security so
+Applies twelve migrations, each with explicit grants and row-level security so
 a cook touches only their own rows:
 
 - `00001_phase1_foundation.sql`: the cook log
@@ -84,6 +84,8 @@ a cook touches only their own rows:
   it, and the unused `grocery_checks` table is shut
 - `00011_what_went_wrong.sql`: what went wrong on a cook (`troubles`), and
   changing it
+- `00012_order_prices.sql`: what a dish costs to order, where the cook
+  corrected it
 
 If earlier migrations are already pushed, the same command applies only the
 new ones. `npx supabase db push --remote --dry-run` shows which first. From
@@ -138,7 +140,7 @@ npm run screens
 
 The deploy workflow runs these, and nothing deploys unless all pass:
 
-- [x] `npm test`: 240 unit tests. The curriculum's graph rules, raw-meat
+- [x] `npm test`: 242 unit tests. The curriculum's graph rules, raw-meat
       safety, burners turned off, the stove fan, knives to the dish rack,
       step length, the serial comma and names without commas, cans and rice
       and beginner times, every recipe's Nailed it cues and troubles, XP and
@@ -149,7 +151,7 @@ The deploy workflow runs these, and nothing deploys unless all pass:
 - [x] `npx tsc -b`, the type check.
 - [x] `npm run lint`, where a warning fails like an error.
 - [x] `npm run build`.
-- [x] `npm run e2e`: 277 tests that drive the built app at phone size against
+- [x] `npm run e2e`: 283 tests that drive the built app at phone size against
       a fake Supabase that enforces the real grants. They cover:
   - signing in and up, a password reset, an expired or forged email link, a
     link that asks before it signs in, creating

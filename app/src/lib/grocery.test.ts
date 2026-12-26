@@ -39,7 +39,7 @@ describe('the grocery list', () => {
   })
 
   it('charges the price the cook corrected', () => {
-    const list = groceryList(['grilled-cheese'], NOTHING, new Map<IngredientId, number>([['cheddar', 500]]))
+    const list = groceryList(['grilled-cheese'], NOTHING, { ...ESTIMATES, groceries: new Map<IngredientId, number>([['cheddar', 500]]) })
     expect(list.lines.find((line) => line.ingredientId === 'cheddar')).toMatchObject({ packagePriceCents: 500, totalCents: 500 })
   })
 

@@ -66,7 +66,7 @@ describe('settling the cart to the list', () => {
     shopped: new Set(),
     shoppedOn: new Map(),
     pantry: new Set(),
-    prices: new Map(),
+    prices: { groceries: new Map(), orders: new Map() },
     kit: new Set(['chefs-knife']),
     checks: new Set(['chicken-thighs', 'broccoli']),
     kitChecks: new Set(['thermometer']),

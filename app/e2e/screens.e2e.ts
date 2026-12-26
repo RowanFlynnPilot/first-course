@@ -142,6 +142,16 @@ test('this week', async ({ page, kitchen }) => {
   await shoot(page, 'shop-price')
 })
 
+test('a mastered recipe, with the ordering price open', async ({ page, kitchen }) => {
+  await kitchen.open('#/recipe/chopped-salad', {
+    logs: [2, 2, 3].map((rating) => ({ recipe: 'chopped-salad', rating: rating as 2 | 3 })),
+    orders: { 'chopped-salad': 1200 },
+  })
+  await shoot(page, 'recipe-mastered')
+  await page.getByRole('button', { name: /correct the menu price/ }).click()
+  await shoot(page, 'recipe-order-price')
+})
+
 test('this week, after shopping, with one recipe added since', async ({ page, kitchen }) => {
   await kitchen.open('#/shop', {
     logs: [{ recipe: 'chopped-salad', rating: 2 }, { recipe: 'soft-scrambled-eggs', rating: 2 }],

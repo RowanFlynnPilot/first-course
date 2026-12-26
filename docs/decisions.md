@@ -381,8 +381,8 @@ migration changed, and why, is here.
 ### When each went live
 
 00001 to 00005 on October 4, 2026, 00006 and 00007 on October 5, 00008 on
-October 6, and 00009 and 00010 on October 9. 00011 is pending: Rowan pushes
-it before the round 11 app deploys. A schema dump after 00008
+October 6, 00009 and 00010 on October 9, and 00011 and 00012 on
+December 26. A schema dump after 00008
 showed `anon` with no table grants, `authenticated` with exactly the grants
 CLAUDE.md describes, and the limits in place.
 
@@ -443,6 +443,20 @@ CLAUDE.md describes, and the limits in place.
   notes, so it keeps working. Limits: at most 5, no nulls, each an id
   `^[a-z0-9]+(-[a-z0-9]+)*$` of at most 40 characters. Why: "Why 00011",
   and "Teach, not just track", under The curriculum.
+
+- **00012**: `order_prices` (`user_id`, `recipe_id`, `menu_price_cents`), the
+  menu price of one serving where the cook corrected it. Own-rows RLS, the
+  grants the app uses, 00008's limits. Why: "Why 00012", below.
+
+### Why 00012 (December 26, 2026)
+
+What a dish costs to order was the app's guess, and the kept total is built
+on it. Rowan's call: correct it the way a grocery price is corrected. The
+cook types what the menu shows, one serving before fees and tip, since that
+is the number an ordering app puts beside the dish; the fee and tip rates
+stay the app's. Nothing is stored per cook: a corrected price re-scores past
+cooks, as a grocery price does. The phone's kept kitchen gained `orders`, so
+its format is version 2, and a version 1 copy is dropped and loaded again.
 
 ### Why 00011 (October 31, 2026)
 
@@ -533,6 +547,12 @@ Row-level security kept every cook to their own rows throughout.
   still hold. The harness used the app's own `@supabase/auth-js` and
   `@supabase/postgrest-js`.
 - **00011** (October 31, 2026): on a throwaway stack, 79 checks.
+- **00012** (December 26, 2026): Docker would not start, so not on a full
+  stack. All twelve migrations were applied in order to an in-process
+  Postgres (PGlite, with Supabase's roles and `auth.uid()` stood in), and 18
+  checks run as two cooks and as `anon`, using the statement PostgREST sends
+  for an upsert: own rows only, no giving a row away, the limits, nothing
+  signed out. `database.types.ts` was generated from the same database.
 
 ## Auth and security
 
@@ -742,3 +762,6 @@ has been tried on a device yet (the README lists what to check).
   - The recipes: 31 troubles and 3 cues reworded (fixes that moved a hot pan
     without an oven mitt, or did not match their step), and "undercooked"
     added to seven raw-meat recipes, both now tested.
+  - Added, kept small because no dish has been cooked from the app yet: "Make
+    it yours" on the six First course recipes, shown once one is mastered,
+    and order prices a cook can correct (00012).

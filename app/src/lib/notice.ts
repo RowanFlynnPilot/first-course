@@ -7,6 +7,7 @@
 
 import { RECIPES } from '../curriculum/recipes'
 import type { Recipe } from '../curriculum/types'
+import { yoursFor } from '../curriculum/yours'
 import { earnedBadges, type BadgeId } from './badges'
 import { unlockedExtras, type ExtraId } from './extras'
 import { keptPerCookCents, type Prices } from './cost'
@@ -61,6 +62,7 @@ export function cookNotice(
   }
   if (recipeState(recipe, before) !== 'mastered' && recipeState(recipe, after) === 'mastered') {
     cooking.push(`${recipe.title} is mastered.`)
+    if (yoursFor(recipe.id) !== null) cooking.push('Its page now says how to make it yours.')
   }
   // What the cook checked off is why the next one goes better: say where the fixes will be.
   const steps = [...new Set(lastTroubles(recipe, [log]).map((trouble) => trouble.step))].toSorted((a, b) => a - b)
@@ -92,7 +94,7 @@ export function cookNotice(
     xp: xpAfter - xpBefore,
     xpBefore,
     levelUp: levelAfter > levelBefore ? levelAfter : null,
-    keptCents: keptPerCookCents(recipe.content, prices),
+    keptCents: keptPerCookCents(recipe, prices),
     standing,
     promotion: promoted ? rankAfter : null,
     badges: earnedBadges(after, prices).filter((id) => !hadBadges.has(id)),

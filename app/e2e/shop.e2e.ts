@@ -325,6 +325,51 @@ test.describe('this week: the plan and the grocery list', () => {
     await expect(page.locator('.tab-kept mark')).toHaveText('$11.25')
   })
 
+  test('the ordering price is corrected on the recipe page, and can go back to the estimate', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/chopped-salad')
+    const kept = page.locator('.tab-kept mark')
+    await expect(kept).toHaveText('$16.76')
+    // $9.50 on the menu is $12.64 with fees and tip. The form asks for the menu price.
+    await page.getByRole('button', { name: '$12.64: correct the menu price' }).click()
+    const field = page.getByLabel(/Side Greek salad/)
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('9.50')
+    await field.fill('a lot')
+    await page.getByRole('button', { name: 'Save price' }).click()
+    await expect(page.getByRole('alert')).toContainText('like 3.49')
+    expect(kitchen.backend.table('order_prices')).toEqual([])
+
+    await field.fill('12')
+    await page.getByRole('button', { name: 'Save price' }).click()
+    // $12.00 on the menu: two servings cost $6.65 more to order, so you keep that much more.
+    const price = page.getByRole('button', { name: '$15.96: correct the menu price' })
+    await expect(price).toBeFocused()
+    await expect(page.locator('.tab-order')).toContainText('your price')
+    await expect(kept).toHaveText('$23.41')
+    expect(kitchen.backend.table('order_prices')).toMatchObject([{ recipe_id: 'chopped-salad', menu_price_cents: 1200 }])
+
+    await price.click()
+    await page.getByRole('button', { name: 'Go back to the estimate, $9.50' }).click()
+    await expect(page.getByRole('button', { name: '$12.64: correct the menu price' })).toBeFocused()
+    await expect(kept).toHaveText('$16.76')
+    expect(kitchen.backend.table('order_prices')).toEqual([])
+  })
+
+  test('a corrected ordering price re-scores the cooks already logged', async ({ page, kitchen }) => {
+    await kitchen.open('#/', { ...SALAD_DONE, orders: { 'chopped-salad': 1200 } })
+    await expect(page.getByText('$23.41')).toBeVisible()
+  })
+
+  test('an ordering price that does not save says so and keeps the form', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/chopped-salad')
+    await page.getByRole('button', { name: /correct the menu price/ }).click()
+    kitchen.backend.failNext('order_prices', 'POST', 'the server said no')
+    await page.getByLabel(/Side Greek salad/).fill('12')
+    await page.getByRole('button', { name: 'Save price' }).click()
+    await expect(page.getByRole('alert')).toContainText('Could not save the price')
+    await expect(page.locator('.tab-kept mark')).toHaveText('$16.76')
+  })
+
   test('a staple already at home goes to the pantry from the list', async ({ page, kitchen }) => {
     await kitchen.open('#/shop', { ...SALAD_DONE, plan: ['sheet-pan-sausage'] })
     // The line after it in the list, by the order the list shows, once the list is on screen.

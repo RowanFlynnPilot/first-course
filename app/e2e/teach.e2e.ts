@@ -100,3 +100,27 @@ test.describe('back after weeks away', () => {
     await expect(page.getByRole('region', { name: 'Welcome back' })).toHaveCount(0)
   })
 })
+
+test.describe('make it yours', () => {
+  const cooks = (ratings: readonly (1 | 2 | 3)[]) => ratings.map((rating) => ({ recipe: 'chopped-salad', rating }))
+
+  test('a mastered recipe says how to cook it without the recipe, and one short of it does not', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/chopped-salad', { logs: cooks([2, 2, 3]) })
+    const yours = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Make it yours' }) })
+    await expect(yours).toContainText('add salt and acid until it tastes bright')
+    await expect(yours.getByRole('listitem')).toHaveCount(3)
+    await expect(yours).toContainText('What never changes.')
+  })
+
+  test('two good cooks are not enough', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/chopped-salad', { logs: cooks([2, 3]) })
+    await expect(page.getByRole('heading', { name: 'Cook it or order it' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Make it yours' })).toHaveCount(0)
+  })
+
+  test('the cook that masters it says where to look', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/chopped-salad/log', { logs: cooks([2, 2]) })
+    await rateAndSave(page, 'Nailed it')
+    await expect(page.getByRole('region', { name: 'This cook' })).toContainText('Its page now says how to make it yours.')
+  })
+})

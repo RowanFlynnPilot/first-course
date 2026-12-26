@@ -41,7 +41,7 @@ export interface Snapshot {
 }
 
 /** Bumped whenever what is kept changes shape. A copy in any other format is forgotten. */
-const VERSION = 1
+const VERSION = 2
 
 const PREFIX = 'first-course:kitchen:'
 const key = (owner: string) => `${PREFIX}${owner}`
@@ -161,12 +161,18 @@ function shopIn(stored: Record<string, unknown>): ServerShop {
     if (typeof cents !== 'number' || !Number.isInteger(cents) || cents <= 0) throw malformed(`your price for ${ingredient}`)
     return [ingredient, cents]
   })
+  const orders = listIn(stored.orders, 'your order prices').map((entry): [string, number] => {
+    const [id, cents] = pairIn(entry, 'an order price')
+    const recipe = recipeIdIn(id, 'Your order prices')
+    if (typeof cents !== 'number' || !Number.isInteger(cents) || cents <= 0) throw malformed(`your order price for ${recipe}`)
+    return [recipe, cents]
+  })
   return {
     plan,
     shopped: new Set(shopped),
     shoppedOn: new Map(shoppedOn),
     pantry: new Set(listIn(stored.pantry, 'your pantry').map((id) => ingredientIdIn(id, 'Your pantry'))),
-    prices: new Map(prices),
+    prices: { groceries: new Map(prices), orders: new Map(orders) },
     kit: new Set(listIn(stored.kit, 'your kit').map(equipmentIdIn)),
   }
 }
@@ -217,7 +223,8 @@ export function saveSnapshot(storage: Storage, owner: string, snapshot: Snapshot
       shopped: [...shop.shopped],
       shoppedOn: [...shop.shoppedOn],
       pantry: [...shop.pantry],
-      prices: [...shop.prices],
+      prices: [...shop.prices.groceries],
+      orders: [...shop.prices.orders],
       kit: [...shop.kit],
     }),
   )

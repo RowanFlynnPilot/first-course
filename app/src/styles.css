@@ -1789,8 +1789,28 @@ input[aria-disabled='true'] {
   color: var(--ketchup);
 }
 
+/* The ordering price is tapped to correct it: the same size as the words it was, a full tap target. */
+.tab-order .price-button {
+  min-width: 3rem;
+  color: inherit;
+  text-align: right;
+}
+
+/* What to swap in a mastered dish. */
+.yours {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding-left: 1.25rem;
+}
+
 .tab-kept {
   font-weight: 700;
+}
+
+/* Its amount is set larger: a narrower label keeps the two on one line on a phone. */
+.tab-kept dt {
+  flex-basis: 8rem;
 }
 
 .tab-kept dd {

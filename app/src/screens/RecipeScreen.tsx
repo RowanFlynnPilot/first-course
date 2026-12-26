@@ -4,17 +4,21 @@ import { EquipmentList } from '../components/EquipmentList'
 import { IngredientList } from '../components/IngredientList'
 import { LockedNotice } from '../components/LockedNotice'
 import { RecipePlate } from '../components/Plate'
+import { PriceForm } from '../components/PriceForm'
+import { focusNext, useFocusTarget } from '../components/useFocusTarget'
 import { usePageTitle } from '../components/usePageTitle'
 import { useWrite } from '../components/useWrite'
 import { ErrorNotice, Saving } from '../components/WriteStatus'
 import { TECHNIQUES } from '../curriculum/techniques'
-import type { Recipe, RecipeContent } from '../curriculum/types'
+import type { Recipe } from '../curriculum/types'
+import { yoursFor } from '../curriculum/yours'
 import {
   cookCostPerServingCents,
   COUNTED_SERVINGS,
   countedServings,
   DELIVERY_FEE_CENTS,
   keptPerCookCents,
+  menuPriceCents,
   orderCostPerServingCents,
   SERVICE_FEE_RATE,
   TIP_RATE,
@@ -25,7 +29,7 @@ import { COURSE_NAMES, formatCents, formatCookedOn, formatDuration, formatMinute
 import { goodCooks, lastNote, MASTERED_COOKS, masteryLeft, plannable, ratingLabel, recipeFromRoute, recipeState } from '../lib/progress'
 import { containsLine } from '../lib/allergens'
 import { boughtNote } from '../lib/freshness'
-import { planRecipe, takeOffPlan, type Shop, type ShopChange } from '../lib/shop'
+import { planRecipe, resetOrderPrice, setOrderPrice, takeOffPlan, type Shop, type ShopChange } from '../lib/shop'
 import { useToday } from '../components/useNow'
 import { useKitchen } from '../kitchen'
 import { MenuLink } from '../components/MenuLink'
@@ -95,6 +99,8 @@ export function RecipeScreen() {
         <RecipeActions recipe={recipe} note={lastNote(recipe.id, logs)} shop={shop} onShopChange={onShopChange} />
       )}
 
+      {state === 'mastered' && <MakeItYours recipeId={recipe.id} />}
+
       {recipe.teaches.length > 0 && (
         <section className="section">
           <h2 className="section-title">What it teaches</h2>
@@ -109,7 +115,7 @@ export function RecipeScreen() {
         </section>
       )}
 
-      <Written content={recipe.content} riceLeft={makesRice(recipe)} shop={shop} />
+      <Written recipe={recipe} riceLeft={makesRice(recipe)} shop={shop} onShopChange={onShopChange} />
 
       {history.length > 0 && (
         <section className="section">
@@ -173,7 +179,59 @@ function RecipeActions({
   )
 }
 
-function Written({ content, riceLeft, shop }: { content: RecipeContent; riceLeft: boolean; shop: Shop }) {
+/**
+ * A mastered recipe, without its recipe: the rule that makes it work, what to
+ * swap, and what never changes. It teaches no skill, so nothing unlocks here.
+ */
+function MakeItYours({ recipeId }: { recipeId: string }) {
+  const yours = yoursFor(recipeId)
+  if (yours === null) return null
+  return (
+    <section className="section">
+      <h2 className="section-title">Make it yours</h2>
+      <p>
+        <strong>{yours.rule}</strong> Get that right and the rest is up to you:
+      </p>
+      <ul className="yours">
+        {yours.swaps.map((swap) => (
+          <li key={swap}>{swap}</li>
+        ))}
+      </ul>
+      <p>
+        <strong>What never changes.</strong> {yours.never}
+      </p>
+    </section>
+  )
+}
+
+/** What one serving costs to order. Tapping it corrects the menu price; fees and tip are added to that. */
+function OrderPrice({ recipe, shop, onEdit }: { recipe: Recipe; shop: Shop; onEdit: () => void }) {
+  const button = useFocusTarget<HTMLButtonElement>('order-price')
+  const price = formatCents(orderCostPerServingCents(recipe, shop.prices))
+  return (
+    <>
+      <button className="price-button" type="button" ref={button} aria-label={`${price}: correct the menu price`} onClick={onEdit}>
+        {price}
+      </button>{' '}
+      a serving
+      {shop.prices.orders.has(recipe.id) && <span className="row-note">your price</span>}
+    </>
+  )
+}
+
+function Written({
+  recipe,
+  riceLeft,
+  shop,
+  onShopChange,
+}: {
+  recipe: Recipe
+  riceLeft: boolean
+  shop: Shop
+  onShopChange: ShopChange
+}) {
+  const { content } = recipe
+  const [pricing, setPricing] = useState(false)
   const feesPercent = Math.round((SERVICE_FEE_RATE + TIP_RATE) * 100)
   return (
     <>
@@ -192,7 +250,7 @@ function Written({ content, riceLeft, shop }: { content: RecipeContent; riceLeft
               <span className="row-note">{content.delivery.label}</span>
             </dt>
             <dd>
-              <span className="figure">{formatCents(orderCostPerServingCents(content))}</span> a serving
+              <OrderPrice recipe={recipe} shop={shop} onEdit={() => setPricing(true)} />
             </dd>
           </div>
           <div className="tab-kept">
@@ -202,10 +260,24 @@ function Written({ content, riceLeft, shop }: { content: RecipeContent; riceLeft
               <span className="row-note">For {plural(countedServings(content), 'serving', 'servings')}</span>
             </dt>
             <dd>
-              <mark className="figure">{formatCents(keptPerCookCents(content, shop.prices))}</mark> each time
+              <mark className="figure">{formatCents(keptPerCookCents(recipe, shop.prices))}</mark> each time
             </dd>
           </div>
         </dl>
+        {pricing && (
+          <PriceForm
+            label={content.delivery.label}
+            note="What the menu charges for one serving, before fees and tip"
+            current={menuPriceCents(recipe, shop.prices)}
+            estimate={shop.prices.orders.has(recipe.id) ? content.delivery.menuPriceCents : null}
+            onSave={(cents) => setOrderPrice(recipe.id, cents, onShopChange)}
+            onReset={() => resetOrderPrice(recipe.id, onShopChange)}
+            onClose={() => {
+              focusNext('order-price')
+              setPricing(false)
+            }}
+          />
+        )}
         <p className="section-note">
           Cooking counts only the part of each package you use. Ordering is the menu price plus {feesPercent}% in
           fees and tip,{' '}
@@ -214,7 +286,7 @@ function Written({ content, riceLeft, shop }: { content: RecipeContent; riceLeft
             : `and one ${formatCents(DELIVERY_FEE_CENTS)} delivery fee.`}
           {content.servings > COUNTED_SERVINGS &&
             ` It makes ${content.servings} servings, but “You keep” counts ${COUNTED_SERVINGS}: dinner, not the leftovers.`}{' '}
-          Grocery prices are estimates until you correct them on the grocery list.
+          Prices are estimates until you correct them: tap the ordering price here, or a grocery price on the list.
         </p>
       </section>
 

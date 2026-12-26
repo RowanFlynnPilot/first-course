@@ -110,20 +110,27 @@ function boughtOn(rows: readonly PlanRow[]): Map<string, string> {
 
 /** The shop as Supabase has it, with the cart from this phone, settled. */
 export async function fetchShop(cart: Cart): Promise<Shop> {
-  const [planRead, pantryRead, pricesRead, kitRead] = await Promise.all([
+  const [planRead, pantryRead, pricesRead, ordersRead, kitRead] = await Promise.all([
     db.from('plan_items').select('recipe_id, shopped, shopped_on').order('added_at'),
     db.from('pantry_items').select('ingredient_id'),
     db.from('price_overrides').select('ingredient_id, price_cents'),
+    db.from('order_prices').select('recipe_id, menu_price_cents'),
     db.from('kit_items').select('equipment_id'),
   ])
   const plan = rows(planRead, 'this week’s plan')
   const pantry = rows(pantryRead, 'your pantry')
   const prices = rows(pricesRead, 'your prices')
+  const orders = rows(ordersRead, 'your order prices')
   const kit = rows(kitRead, 'your kit')
   for (const row of plan) checkPlanRow(row)
   for (const row of prices) {
     if (!Number.isInteger(row.price_cents) || row.price_cents <= 0) {
       throw new Error(`Your price for ${row.ingredient_id} is not a price: ${row.price_cents}`)
+    }
+  }
+  for (const row of orders) {
+    if (!Number.isInteger(row.menu_price_cents) || row.menu_price_cents <= 0) {
+      throw new Error(`Your order price for ${row.recipe_id} is not a price: ${row.menu_price_cents}`)
     }
   }
   return settleCart({
@@ -132,7 +139,10 @@ export async function fetchShop(cart: Cart): Promise<Shop> {
     shoppedOn: boughtOn(plan),
     pantry: new Set(pantry.map((row) => toIngredientId(row.ingredient_id, 'Your pantry'))),
     ...cart,
-    prices: new Map(prices.map((row) => [toIngredientId(row.ingredient_id, 'Your prices'), row.price_cents])),
+    prices: {
+      groceries: new Map(prices.map((row) => [toIngredientId(row.ingredient_id, 'Your prices'), row.price_cents])),
+      orders: new Map(orders.map((row) => [recipeById(row.recipe_id).id, row.menu_price_cents])),
+    },
     kit: new Set(kit.map((row) => toEquipmentId(row.equipment_id))),
   })
 }
@@ -314,16 +324,39 @@ export async function setPrice(id: IngredientId, priceCents: number, onShopChang
   if (!Number.isInteger(priceCents) || priceCents <= 0) throw new Error(`A price must be above zero, not ${priceCents}`)
   const { error } = await db.from('price_overrides').upsert({ ingredient_id: id, price_cents: priceCents })
   if (error) throw new Error(`Could not save the price: ${plainMessage(error)}`)
-  onShopChange((previous) => ({ ...previous, prices: new Map(previous.prices).set(id, priceCents) }))
+  onShopChange((previous) => ({
+    ...previous,
+    prices: { ...previous.prices, groceries: new Map(previous.prices.groceries).set(id, priceCents) },
+  }))
 }
 
 /** Back to the estimate in ingredients.ts. */
 export async function resetPrice(id: IngredientId, onShopChange: ShopChange) {
   await written(db.from('price_overrides').delete().eq('ingredient_id', id), 'go back to the estimate')
   onShopChange((previous) => {
-    const prices = new Map(previous.prices)
-    prices.delete(id)
-    return { ...previous, prices }
+    const groceries = new Map(previous.prices.groceries)
+    groceries.delete(id)
+    return { ...previous, prices: { ...previous.prices, groceries } }
+  })
+}
+
+/** What the menu charges the cook for one serving, in place of the estimate in recipes.ts. */
+export async function setOrderPrice(recipeId: string, menuPriceCents: number, onShopChange: ShopChange) {
+  if (!Number.isInteger(menuPriceCents) || menuPriceCents <= 0) throw new Error(`A price must be above zero, not ${menuPriceCents}`)
+  await written(db.from('order_prices').upsert({ recipe_id: recipeId, menu_price_cents: menuPriceCents }), 'save the price')
+  onShopChange((previous) => ({
+    ...previous,
+    prices: { ...previous.prices, orders: new Map(previous.prices.orders).set(recipeId, menuPriceCents) },
+  }))
+}
+
+/** Back to the estimate in recipes.ts. */
+export async function resetOrderPrice(recipeId: string, onShopChange: ShopChange) {
+  await written(db.from('order_prices').delete().eq('recipe_id', recipeId), 'go back to the estimate')
+  onShopChange((previous) => {
+    const orders = new Map(previous.prices.orders)
+    orders.delete(recipeId)
+    return { ...previous, prices: { ...previous.prices, orders } }
   })
 }
 

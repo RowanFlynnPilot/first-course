@@ -86,11 +86,11 @@ describe('badges', () => {
   it('counts money kept at the prices the cook corrected', () => {
     // Enough cooks of the salad to sit just over $100 kept at the estimates.
     const salad = recipeById('chopped-salad')
-    const each = keptPerCookCents(salad.content, ESTIMATES)
+    const each = keptPerCookCents(salad, ESTIMATES)
     const cooks = Array.from({ length: Math.ceil(10_000 / each) }, () => log(salad.id, 2))
     expect(earnedBadges(cooks, ESTIMATES)).toContain('kept-100')
     // Feta at $40 a tub makes the salad cost more than it kept.
-    const dear = new Map([['feta' as const, 4000]])
+    const dear = { ...ESTIMATES, groceries: new Map([['feta' as const, 4000]]) }
     expect(earnedBadges(cooks, dear)).not.toContain('kept-100')
   })
 

@@ -20,7 +20,7 @@ const KITCHEN: Snapshot = {
     shopped: new Set(['seared-chicken-thighs']),
     shoppedOn: new Map([['seared-chicken-thighs', '2026-10-31']]),
     pantry: new Set(['kosher-salt', 'olive-oil']),
-    prices: new Map([['lemon', 89]]),
+    prices: { groceries: new Map([['lemon', 89]]), orders: new Map([['chopped-salad', 1200]]) },
     kit: new Set(['chefs-knife', 'thermometer']),
   },
 }
@@ -56,7 +56,7 @@ describe('the kitchen kept on the phone', () => {
   })
 
   it('forgets a copy kept in another format, rather than read it wrong', () => {
-    for (const version of [undefined, 0, 2]) {
+    for (const version of [undefined, 0, 1, 3]) {
       const storage = storedWith({ version })
       expect(loadSnapshot(storage, 'rowan')).toBeNull()
       expect(storage.getItem(KEY)).toBeNull()
@@ -73,6 +73,7 @@ describe('the kitchen kept on the phone', () => {
       'grilled-cheese is bought but not on the plan',
     )
     expect(() => loadSnapshot(storedWith({ prices: [['lemon', 0]] }), 'rowan')).toThrow('your price for lemon')
+    expect(() => loadSnapshot(storedWith({ orders: [['chopped-salad', 0]] }), 'rowan')).toThrow('your order price for chopped-salad')
     expect(() => loadSnapshot(storedWith({ chef: { ...KITCHEN.chef, skin: 99 } }), 'rowan')).toThrow('the chef has skin 99')
     const storage = memoryStorage()
     storage.setItem(KEY, 'null')

@@ -134,6 +134,17 @@ const TABLES: Record<string, TableSpec> = {
         ? idCheck('ingredient_id')(row)
         : 'price_cents must be above zero and at most 100000',
   },
+  order_prices: {
+    columns: ['user_id', 'recipe_id', 'menu_price_cents'],
+    key: ['user_id', 'recipe_id'],
+    defaults: () => ({}),
+    updatable: ['recipe_id', 'menu_price_cents'],
+    deletable: true,
+    check: (row) =>
+      Number.isInteger(row.menu_price_cents) && Number(row.menu_price_cents) > 0 && Number(row.menu_price_cents) <= 100_000
+        ? idCheck('recipe_id')(row)
+        : 'menu_price_cents must be above zero and at most 100000',
+  },
   kit_items: {
     columns: ['user_id', 'equipment_id'],
     key: ['user_id', 'equipment_id'],
@@ -192,6 +203,8 @@ export interface Seed {
   readonly checkedSince?: string
   /** Package prices the cook corrected, by ingredient id. */
   readonly prices?: Readonly<Record<string, number>>
+  /** Menu prices the cook corrected, by recipe id. */
+  readonly orders?: Readonly<Record<string, number>>
   /** Equipment ids the cook owns. */
   readonly kit?: readonly string[]
 }
@@ -343,6 +356,9 @@ export class FakeSupabase {
     for (const ingredient_id of seed.pantry ?? []) this.insertRow('pantry_items', { user_id, ingredient_id })
     for (const [ingredient_id, price_cents] of Object.entries(seed.prices ?? {})) {
       this.insertRow('price_overrides', { user_id, ingredient_id, price_cents })
+    }
+    for (const [recipe_id, menu_price_cents] of Object.entries(seed.orders ?? {})) {
+      this.insertRow('order_prices', { user_id, recipe_id, menu_price_cents })
     }
     for (const equipment_id of seed.kit ?? []) this.insertRow('kit_items', { user_id, equipment_id })
     if (seed.signedIn === false) return

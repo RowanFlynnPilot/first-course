@@ -8,6 +8,7 @@ import { EQUIPMENT, type EquipmentId } from './equipment'
 import { INGREDIENTS, type Ingredient, type IngredientId, type MeatSafety } from './ingredients'
 import { pathTo } from '../lib/progress'
 import { RECIPES, recipeById } from './recipes'
+import { YOURS, yoursFor } from './yours'
 import { SPICE_HABITS, SPICES, SPICES_LATER } from './spices'
 import { DISCIPLINES, TECHNIQUES, type TechniqueId } from './techniques'
 import type { RecipeContent } from './types'
@@ -591,7 +592,7 @@ describe('written recipes', () => {
 
   it('cost less to cook than to order', () => {
     for (const { id, content } of written) {
-      expect(cookCostPerServingCents(content, ESTIMATES), id).toBeLessThan(orderCostPerServingCents(content))
+      expect(cookCostPerServingCents(content, ESTIMATES), id).toBeLessThan(orderCostPerServingCents(recipeById(id), ESTIMATES))
     }
   })
 })
@@ -711,6 +712,7 @@ describe('the copy', () => {
         [`${recipe.id} ${trouble.id} fix`, trouble.fix],
       ]),
     ]),
+    ...Object.entries(YOURS).flatMap(([id, { rule, swaps, never }]) => [rule, ...swaps, never].map((text): Copy => [`${id} yours`, text])),
     ...Object.entries(TECHNIQUES).map(([id, technique]): Copy => [id, technique.summary]),
     ...Object.entries(DISCIPLINES).map(([id, discipline]): Copy => [id, discipline.summary]),
     ...Object.entries(EQUIPMENT).map(([id, item]): Copy => [id, item.note ?? '']),
@@ -718,6 +720,19 @@ describe('the copy', () => {
     ...SPICE_HABITS.flatMap(({ habit, why }) => [habit, why].map((text): Copy => [habit, text])),
     ...SPICES_LATER.map(({ name, why }): Copy => [name, why]),
   ]
+
+  it('say how to make every First course recipe yours: a rule, 2 or 3 swaps, and what never changes', () => {
+    for (const recipe of RECIPES.filter(({ tier }) => tier === 1)) expect(yoursFor(recipe.id), recipe.id).not.toBeNull()
+    for (const [id, { rule, swaps, never }] of Object.entries(YOURS)) {
+      expect(recipeById(id).id).toBe(id)
+      expect(swaps.length, id).toBeGreaterThanOrEqual(2)
+      expect(swaps.length, id).toBeLessThanOrEqual(3)
+      for (const text of [rule, ...swaps, never]) {
+        expect(text, id).toMatch(/^[A-Z].*\.$/)
+        expect(text.length, `${id}: ${text}`).toBeLessThanOrEqual(160)
+      }
+    }
+  })
 
   it('put the serial comma in every list: "salt, oil, and lemons"', () => {
     // One word on each side, "X, Y and Z", tells a list from a clause such as "Cook, stirring now and then".

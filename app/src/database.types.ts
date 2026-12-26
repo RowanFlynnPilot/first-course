@@ -67,6 +67,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"order_prices": {
+                  Row: {
+                    "menu_price_cents": number,"recipe_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "menu_price_cents": number,"recipe_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "menu_price_cents"?: number,"recipe_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"pantry_items": {
                   Row: {
                     "ingredient_id": string,"user_id": string

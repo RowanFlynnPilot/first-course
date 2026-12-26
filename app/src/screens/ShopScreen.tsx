@@ -1,7 +1,7 @@
 // This week: the plan, the grocery list it makes, and checking it off in the
 // store. The list is the checkout cost, in whole packages (locked decision 6).
 
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { CheckRow } from '../components/CheckRow'
 import { focusAfter, focusNext, useFocusTarget } from '../components/useFocusTarget'
@@ -15,7 +15,7 @@ import type { Recipe } from '../curriculum/types'
 import { boughtDay } from '../lib/cart'
 import { cookCostPerServingCents } from '../lib/cost'
 import { addDays, boughtNote, cookBy, dayName, WEEK_DAYS } from '../lib/freshness'
-import { formatAmount, formatCents, formatMinutes, inSentence, listOf, packagesOf, parseCents, plural } from '../lib/format'
+import { formatAmount, formatCents, formatMinutes, inSentence, listOf, packagesOf, plural } from '../lib/format'
 import { groceryList, groceryText, toShopFor, type GroceryLine } from '../lib/grocery'
 import { missingKit } from '../lib/kit'
 import { pathTo, readyToPlan, recipeState, type CookLog } from '../lib/progress'
@@ -41,6 +41,7 @@ import {
 import { useToday } from '../components/useNow'
 import { useKitchen } from '../kitchen'
 import { MenuLink } from '../components/MenuLink'
+import { PriceForm } from '../components/PriceForm'
 
 export function ShopScreen() {
   const { shop, logs, onShopChange } = useKitchen()
@@ -644,21 +645,25 @@ function GroceryRow({
   const priceButton = useFocusTarget<HTMLButtonElement>(`price:${line.ingredientId}`)
   const ingredient = INGREDIENTS[line.ingredientId]
   const checked = shop.checks.has(line.ingredientId)
-  const corrected = shop.prices.has(line.ingredientId)
+  const corrected = shop.prices.groceries.has(line.ingredientId)
 
   if (editing) {
     return (
-      <PriceForm
-        id={line.ingredientId}
-        current={line.packagePriceCents}
-        corrected={corrected}
-        onShopChange={onShopChange}
-        onClose={() => {
-          // Back to the price that was tapped, not the top of the list.
-          focusNext(`price:${line.ingredientId}`)
-          setEditing(false)
-        }}
-      />
+      <li className="check">
+        <PriceForm
+          label={ingredient.name}
+          note={`What you paid for ${paidFor(ingredient.package.label)}`}
+          current={line.packagePriceCents}
+          estimate={corrected ? ingredient.package.priceCents : null}
+          onSave={(cents) => setPrice(line.ingredientId, cents, onShopChange)}
+          onReset={() => resetPrice(line.ingredientId, onShopChange)}
+          onClose={() => {
+            // Back to the price that was tapped, not the top of the list.
+            focusNext(`price:${line.ingredientId}`)
+            setEditing(false)
+          }}
+        />
+      </li>
     )
   }
 
@@ -711,77 +716,4 @@ function GroceryRow({
 /** "1 red onion" as it is, and "one 4 oz tub" for a package that does not start with its count. */
 function paidFor(label: string): string {
   return label.startsWith('1 ') ? label : `one ${label}`
-}
-
-function PriceForm({
-  id,
-  current,
-  corrected,
-  onShopChange,
-  onClose,
-}: {
-  id: IngredientId
-  current: number
-  corrected: boolean
-  onShopChange: ShopChange
-  onClose: () => void
-}) {
-  const ingredient = INGREDIENTS[id]
-  const [value, setValue] = useState((current / 100).toFixed(2))
-  const { busy, error, run } = useWrite()
-
-  function save(event: FormEvent) {
-    event.preventDefault()
-    void run(async () => {
-      await setPrice(id, parseCents(value), onShopChange)
-      onClose()
-    })
-  }
-
-  return (
-    <li className="check">
-      <form className="price-form" onSubmit={save}>
-        <label className="field">
-          {ingredient.name}
-          <span className="row-note">What you paid for {paidFor(ingredient.package.label)}</span>
-          <input
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            // The price was just tapped to correct it: the cursor goes straight to it.
-            autoFocus
-            value={value}
-            aria-invalid={error !== null}
-            aria-describedby={error === null ? undefined : `price-error-${id}`}
-            onChange={(event) => setValue(event.target.value)}
-          />
-        </label>
-        <ErrorNotice error={error} id={`price-error-${id}`} />
-        <div className="actions">
-          <button className="button" type="submit" aria-disabled={busy}>
-            Save price
-          </button>
-          <button className="button button-quiet" type="button" aria-disabled={busy} onClick={() => busy || onClose()}>
-            Cancel
-          </button>
-          <Saving busy={busy} />
-        </div>
-        {corrected && (
-          <button
-            className="link-button"
-            type="button"
-            aria-disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                await resetPrice(id, onShopChange)
-                onClose()
-              })
-            }
-          >
-            Go back to the estimate, {formatCents(ingredient.package.priceCents)}
-          </button>
-        )}
-      </form>
-    </li>
-  )
 }

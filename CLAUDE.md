@@ -113,7 +113,7 @@ docs/decisions.md              the record behind CLAUDE.md: what changed, when, 
                                and the two Supabase clients each as a group, minor and patch dev
                                tools in one pull request, a major on its own, @types/node held to
                                the Node CI runs (24)
-supabase/migrations/           00001 to 00011, all live: the result is "The schema today", and
+supabase/migrations/           00001 to 00012, all live: the result is "The schema today", and
                                each one, and why, is under Migrations in docs/decisions.md
 app/
   playwright.config.ts         e2e: phone viewport, its own build against the fake
@@ -141,6 +141,7 @@ app/
       ingredients.ts           priced ingredients   -> IngredientId
       equipment.ts             the kit catalogue    -> EquipmentId
       spices.ts                the spice guide: taste, buy, use, try it on -> SpiceId
+      yours.ts                 "Make it yours": the First course's recipes, cooked without the recipe
       types.ts                 Recipe, RecipeContent, Step, Pairing
       recipes.ts               all 31 recipes, RECIPES, recipeById
       curriculum.test.ts       graph rules the types cannot express
@@ -162,7 +163,8 @@ app/
       snapshot.ts, speech.ts,  the kitchen as this phone last loaded it; cook mode read aloud; the
         apple.ts                 iPhone's own timer (appleDevice, shortcutUrl)
       memoryStorage.ts         a Storage for the tests of what the phone keeps
-      cost.ts                  cook cost, order cost, kept; packagePriceCents() is the one price read
+      cost.ts                  cook cost, order cost, kept; packagePriceCents() and menuPriceCents() are
+                                 the only price reads
       grocery.ts               the grocery list: whole packages per store section, checkout total
       freshness.ts             how bought groceries stand (boughtState: fresh, past, frozen,
                                  thawing, old), the day their meat should be cooked by, dayName
@@ -176,6 +178,7 @@ app/
       errors.ts                plainMessage(): a Supabase or network error in the app's own words
     components/
       Plate.tsx                the plate, and RecipePlate, any recipe's (see Design)
+      PriceForm.tsx            correcting a price: a package on the list, a dish on its page
       Shelf.tsx, TimerPlate.tsx, PhoneTimer.tsx, CookFeedback.tsx (the forms' cues and troubles)
       PixelArt.tsx             draws any pixel art (rows of palette keys) as crisp SVG, with frames
       chefSprites.ts           the six rank sprites as pixel rows, the look options and extras as
@@ -520,6 +523,14 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   One that moves a hot pan names an oven mitt, and a recipe that checks raw
   meat's temperature offers "undercooked", with the number in its fix (both
   tested; the few exceptions are named in the test).
+- "Make it yours" (`curriculum/yours.ts`): a `rule` (the dish's one idea), 2
+  or 3 `swaps`, and `never`, what holds for safety however the dish changes;
+  each a sentence or two of at most 160 characters (tested). Written for the
+  First course, all of it (tested); add a later dish's when cooks get there.
+  It shows on the recipe page only once the recipe is mastered, teaches no
+  skill and unlocks nothing (locked decision 3; Rowan's call,
+  docs/decisions.md). A swap keeps the method and its times, never brings in
+  raw meat, and names a major allergen it adds ("(milk)").
 - `pairing.principle` is a general rule ("Match acid with acid"), so the
   cook learns how pairing works, not just what to buy.
 - Prefer ingredients that later recipes reuse.
@@ -630,6 +641,8 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   for one or two; leftovers count for nothing, neither as meals kept nor as
   cost. The recipe page says so under "Cook it or order it" on any recipe
   that makes more than two servings.
+- Prices are `Prices`: `groceries` (packages) and `orders` (the menu price of
+  one serving, by recipe), each only what the cook corrected.
 - Order cost = `menuPrice * counted servings * (1 + 0.15 fees + 0.18 tip)`
   plus one `$3.99` delivery fee, except for a side (`delivery.side`), which
   rides on another order and pays no delivery fee. The constants are at the
@@ -1332,7 +1345,7 @@ traces as an artifact.
 
 ## The schema today
 
-The result of the eleven migrations, all live (what each changed, and why:
+The result of the twelve migrations, all live (what each changed, and why:
 Migrations, in docs/decisions.md). A migration is always live before the
 app code that needs it deploys. Every table
 is keyed by `user_id` with own-rows RLS; only
@@ -1353,6 +1366,8 @@ project was made exposing new tables, which 00008 took back.
   00009 clears only the mark. `shopped_on` is the day the meat's days count
   from: tomorrow, once frozen meat is moved to the fridge ("thawing").
   `price_overrides`: select, insert, update, delete.
+- `order_prices` (00012): select, insert, update, delete; the menu price of
+  one serving, by recipe id, above zero and at most $1,000.
 - `finish_shopping(bought_staples, shopped_recipes, bought_on, bought_kit,
   seen_checks)`, `authenticated` only: Done shopping in one transaction.
   Staples into the pantry, kit into the kit, the listed recipes marked
@@ -1454,7 +1469,10 @@ from links on the menu (This week, Pantry, Kit, Spices).
 - **Price overrides.** Tap a price on the grocery list to correct the
   package price, or go back to the estimate. Every price read goes through
   `packagePriceCents(id, prices)` in `cost.ts`; kept totals use current
-  prices, not the price on the day.
+  prices, not the price on the day. What a dish costs to order is corrected
+  the same way (`PriceForm`), by a tap on the ordering price on its recipe
+  page: the form asks for the menu price of one serving, and fees and tip
+  are still added to it (`menuPriceCents(recipe, prices)`).
 - **The kit** (`curriculum/equipment.ts`, `lib/kit.ts`, `/kit`). Equipment
   has typed ids like ingredients. `coveredBy` says when one item does
   another's job (a stainless or cast-iron 12-inch skillet is also a 12-inch
@@ -1480,7 +1498,7 @@ from links on the menu (This week, Pantry, Kit, Spices).
 ## Where things stand, and what comes next
 
 As of December 26, 2026: Phases 1 to 3 are built and deployed, all 31
-recipes are written (four courses and the usual), 00001 to 00011 are live
+recipes are written (four courses and the usual), 00001 to 00012 are live
 (`npx supabase db push --remote`: from version 3 the CLI works on a local
 database unless told so), and every push runs the unit and
 e2e tests before it deploys (the counts are in the README). How the project
