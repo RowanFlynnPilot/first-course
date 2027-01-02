@@ -536,10 +536,18 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   tested; the few exceptions are named in the test). A First course
   trouble also has `now`: what to do while it is happening, at most 160
   characters, under the fix's rules (tested; all of the First course).
-  Cook mode offers it under "Something wrong?", shut on each new step, for
-  every trouble decided on that step or an earlier one, the latest first
-  (Rowan's call, January 2, 2027). It tells the truth when nothing can be
-  saved ("Soft pasta cannot be firmed up"), and never starts over mid-cook.
+  Cook mode offers it under "Something wrong?", shut on each new step, from
+  the step where the cook can first see the trouble, the latest first
+  (Rowan's call, January 2, 2027): `seen`, when that is after `step`, the
+  step that decides it. Unrinsed rice (step 1) is gummy only once the lid
+  comes off (step 5), and "fluff it" under "Do not lift the lid" would lift
+  it (tested). A line stays on every later step, so it reads right there
+  too: it opens with its condition ("Still on the first side?", "Pan
+  already off?"), and one that puts heat back on turns it off again
+  (tested), since its step's "turn off the burner" may be behind the cook.
+  It names only tools the recipe lists, agrees with the step's why, and
+  tells the truth when nothing can be saved ("Soft pasta cannot be firmed
+  up").
 - "Make it yours" (`curriculum/yours.ts`): a `rule` (the dish's one idea), 2
   or 3 `swaps`, and `never`, what holds for safety however the dish changes;
   each a sentence or two of at most 160 characters (tested). Written for the

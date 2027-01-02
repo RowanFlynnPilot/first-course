@@ -82,10 +82,15 @@ export interface Trouble {
   /** The step (1-based) whose screen shows the fix next time: the step where it is decided. */
   readonly step: number
   /**
-   * What to do when it is happening, tonight: cook mode offers it under "Something wrong?" from `step` on.
+   * What to do when it is happening, tonight: cook mode offers it under "Something wrong?" from `seen` on.
    * Written for the First course so far, like "Make it yours".
    */
   readonly now?: string
+  /**
+   * The step where the cook can first see it, when that is after the step that decides it: unrinsed rice
+   * (step 1) is gummy only once the lid comes off (step 5), and until then "fluff it" would lift the lid.
+   */
+  readonly seen?: number
 }
 
 export interface Recipe {

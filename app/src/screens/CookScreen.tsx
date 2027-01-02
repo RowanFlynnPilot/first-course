@@ -134,7 +134,9 @@ function CookMode({
   // What went wrong last time, each fix shown on the step where it is decided (and all of them on step 0).
   const fixes = lastTroubles(recipe, logs)
   // What can go wrong by this step, and what to do about it tonight: the latest step's first.
-  const wrongs = content.troubles.filter((trouble) => trouble.now !== undefined && trouble.step <= step).toSorted((a, b) => b.step - a.step)
+  const wrongs = content.troubles
+    .filter((trouble) => trouble.now !== undefined && seenFrom(trouble) <= step)
+    .toSorted((a, b) => seenFrom(b) - seenFrom(a))
   const fixesFor = (which: number) => fixes.filter((trouble) => trouble.step === which)
   // A step's words with its fixes from last time, for a voice or a screen reader: the lesson is not only for eyes.
   const inWords = (which: number, text: string) => [text, ...fixesFor(which).map(lastTime)].join(' ')
@@ -411,6 +413,11 @@ function CookMode({
       </nav>
     </main>
   )
+}
+
+/** The step a trouble's "Something wrong?" line is offered from: where the cook can first see it. */
+function seenFrom(trouble: Trouble): number {
+  return trouble.seen ?? trouble.step
 }
 
 /** "Last time: the eggs went rubbery. Lift the pan off sooner.": a fix, on the step where it is decided. */

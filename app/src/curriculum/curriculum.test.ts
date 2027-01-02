@@ -650,9 +650,33 @@ describe('teaching after the cook', () => {
           expect(content.equipment, where).toContain('oven-mitts')
         }
         expect(trouble.now, where).not.toMatch(/hot tap water|\bsecond pan\b/i)
+        // It may be read after its step's "turn off the burner": one that puts heat back on turns it off again.
+        if (/\bover medium|\bon medium|\bto medium|\bon low\b|lowest setting|oven on\b/i.test(trouble.now)) {
+          expect(trouble.now, where).toMatch(/turn off the (?:burner|oven)|turn it off/i)
+        }
       }
     }
     expect(checked).toBeGreaterThanOrEqual(30)
+  })
+
+  it('offer a trouble only from the step where it can be seen', () => {
+    // A line about the rice under "Do not lift the lid" would have the cook lift it.
+    for (const { id, content } of RECIPES) {
+      for (const trouble of content.troubles) {
+        if (trouble.seen === undefined) continue
+        const where = `${id} ${trouble.id}`
+        expect(trouble.now, where).toBeDefined()
+        expect(Number.isInteger(trouble.seen), where).toBe(true)
+        expect(trouble.seen, where).toBeGreaterThan(trouble.step)
+        expect(trouble.seen, where).toBeLessThanOrEqual(content.steps.length)
+      }
+    }
+    const rice = recipeById('fried-egg-rice-bowl').content
+    const lidOn = rice.steps.findIndex((step) => /Do not lift the lid/.test(step.text)) + 1
+    expect(lidOn).toBeGreaterThan(0)
+    for (const trouble of rice.troubles) {
+      if (/\blid off\b|fluff|sprinkle/i.test(trouble.now ?? '')) expect(trouble.seen ?? trouble.step, trouble.id).toBeGreaterThan(lidOn + 1)
+    }
   })
 
   it('give every trouble a kebab-case id, unique in its recipe, and a step the recipe has', () => {

@@ -818,5 +818,15 @@ has been tried on a device yet (the README lists what to check).
   - The five Dependabot pull requests (#20 to #24) were merged one at a
     time, each run green on main: TypeScript 7.1, Playwright 1.66, React
     Router 8.5.5, the Supabase clients, and the Pages upload action.
+  - The read-back of the new cooking text (a fresh reader, against the
+    recipes): a "Something wrong?" line showed from the step that decides
+    a trouble, so the rice's "fluff it" sat under "Do not lift the lid";
+    a trouble now has `seen`, the step where it shows. Lines that put a
+    burner or the oven back on now turn it off, the grilled cheese's no
+    longer flips twice, cold water for the aglio goes over the spaghetti
+    and not into the oil, and the aglio's why says how to wipe out a pan
+    of hot oil (cool it first; paper towels are in its kit). The drill
+    says where a hot skillet may be set down, what a wisp of smoke from
+    dry cast iron is, and what to do when the drops do not bead.
   Not built: a pantry that notices a staple has run out (a migration),
   times learned from the cook's own cooks, and a WebKit e2e run.

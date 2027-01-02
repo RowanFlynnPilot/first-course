@@ -165,7 +165,23 @@ test.describe('something wrong, at the stove', () => {
     await expect(wrong).not.toHaveAttribute('open', '')
     await wrong.getByText('Something wrong?').click()
     await expect(wrong.locator('dt').first()).toHaveText('The eggs went rubbery and dry')
-    await expect(wrong.locator('dd').first()).toContainText('With the oven mitt, take the pan off the burner now')
+    await expect(wrong.locator('dd').first()).toContainText('Turn off the burner and, with the oven mitt, take the pan off it now')
+  })
+
+  test('a trouble is offered from the step where it can be seen, not the one that decided it', async ({ page, kitchen }) => {
+    // Unrinsed rice is gummy only once the lid comes off: "fluff it" under "Do not lift the lid" would lift it.
+    const bowl = recipeById('fried-egg-rice-bowl')
+    const logs = pathTo(bowl, []).map((recipe) => ({ recipe: recipe.id, rating: 2 as const }))
+    await kitchen.open('#/cook/fried-egg-rice-bowl/3', { logs })
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Do not lift the lid.')
+    const wrong = page.locator('details').filter({ has: page.getByText('Something wrong?') })
+    await wrong.getByText('Something wrong?').click()
+    await expect(wrong.locator('dt')).toHaveText(['The rice burned on the bottom'])
+    await expect(wrong.locator('dd')).toContainText('keep the lid on until the rest is over')
+    await page.goto('#/cook/fried-egg-rice-bowl/5')
+    await expect(page.getByText('Step 5 of 7')).toBeVisible()
+    await wrong.getByText('Something wrong?').click()
+    await expect(wrong.locator('dt')).toHaveText(['The rice was gummy', 'The rice was hard in the middle', 'The rice burned on the bottom'])
   })
 
   test('nothing is offered before anything can have gone wrong', async ({ page, kitchen }) => {
