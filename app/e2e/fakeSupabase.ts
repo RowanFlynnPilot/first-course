@@ -9,6 +9,7 @@
 // test fails on it.
 
 import type { Page, Request, Route } from '@playwright/test'
+import type { Database } from '../src/database.types'
 
 export const SUPABASE_URL = 'https://e2e.supabase.test'
 export const SUPABASE_KEY = 'sb_publishable_e2e'
@@ -41,11 +42,23 @@ const MAX_ROWS = 1000
 const ID = /^[a-z0-9-]{1,64}$/
 const idCheck = (column: string) => (row: Row) => (typeof row[column] === 'string' && ID.test(String(row[column])) ? null : `${column} is not an id`)
 
+type Tables = Database['public']['Tables']
+
+/**
+ * A table's columns, held to the types generated from the migrations (src/database.types.ts): a column the
+ * migrations do not have, or one of theirs left out, is a compile error (`npx tsc -b`), so a new migration
+ * cannot pass the suite with the fake a table behind. Grants, keys and checks are still mirrored by hand.
+ */
+function columnsOf<T extends keyof Tables>(table: T, columns: Record<keyof Tables[T]['Row'], true>): readonly string[] {
+  void table
+  return Object.keys(columns)
+}
+
 // One entry per table in supabase/migrations, kept in step with them.
 const TABLES: Record<string, TableSpec> = {
   // 00001, with update and delete from 00004, and troubles from 00011
   cook_logs: {
-    columns: ['id', 'user_id', 'recipe_id', 'cooked_on', 'rating', 'notes', 'troubles', 'created_at'],
+    columns: columnsOf('cook_logs', { id: true, user_id: true, recipe_id: true, cooked_on: true, rating: true, notes: true, troubles: true, created_at: true }),
     key: ['id'],
     defaults: (now) => ({ id: crypto.randomUUID(), notes: '', troubles: [], created_at: now }),
     updatable: ['cooked_on', 'rating', 'notes', 'troubles'],
@@ -74,7 +87,7 @@ const TABLES: Record<string, TableSpec> = {
   },
   // 00002, 00003 and 00005
   chefs: {
-    columns: ['user_id', 'name', 'skin', 'hair', 'hair_style', 'facial_hair', 'glasses', 'extras', 'created_at'],
+    columns: columnsOf('chefs', { user_id: true, name: true, skin: true, hair: true, hair_style: true, facial_hair: true, glasses: true, extras: true, created_at: true }),
     key: ['user_id'],
     defaults: (now) => ({ skin: 1, hair: 1, hair_style: 0, facial_hair: 0, glasses: 0, extras: [], created_at: now }),
     updatable: ['name', 'skin', 'hair', 'hair_style', 'facial_hair', 'glasses', 'extras'],
@@ -98,7 +111,7 @@ const TABLES: Record<string, TableSpec> = {
   },
   // 00004, with shopped from 00006
   plan_items: {
-    columns: ['user_id', 'recipe_id', 'added_at', 'shopped', 'shopped_on'],
+    columns: columnsOf('plan_items', { user_id: true, recipe_id: true, added_at: true, shopped: true, shopped_on: true }),
     key: ['user_id', 'recipe_id'],
     defaults: (now) => ({ added_at: now, shopped: false, shopped_on: null }),
     // 00009: the date the groceries were bought, cleared with the mark.
@@ -114,7 +127,7 @@ const TABLES: Record<string, TableSpec> = {
     },
   },
   pantry_items: {
-    columns: ['user_id', 'ingredient_id'],
+    columns: columnsOf('pantry_items', { user_id: true, ingredient_id: true }),
     key: ['user_id', 'ingredient_id'],
     defaults: () => ({}),
     updatable: [],
@@ -124,7 +137,7 @@ const TABLES: Record<string, TableSpec> = {
   // grocery_checks (00004) is not here: 00010 took every grant on it away, and the app keeps its checks on
   // the phone, so a request for it fails the test like any the fake does not know.
   price_overrides: {
-    columns: ['user_id', 'ingredient_id', 'price_cents'],
+    columns: columnsOf('price_overrides', { user_id: true, ingredient_id: true, price_cents: true }),
     key: ['user_id', 'ingredient_id'],
     defaults: () => ({}),
     updatable: ['ingredient_id', 'price_cents'],
@@ -135,7 +148,7 @@ const TABLES: Record<string, TableSpec> = {
         : 'price_cents must be above zero and at most 100000',
   },
   order_prices: {
-    columns: ['user_id', 'recipe_id', 'menu_price_cents'],
+    columns: columnsOf('order_prices', { user_id: true, recipe_id: true, menu_price_cents: true }),
     key: ['user_id', 'recipe_id'],
     defaults: () => ({}),
     updatable: ['recipe_id', 'menu_price_cents'],
@@ -146,7 +159,7 @@ const TABLES: Record<string, TableSpec> = {
         : 'menu_price_cents must be above zero and at most 100000',
   },
   kit_items: {
-    columns: ['user_id', 'equipment_id'],
+    columns: columnsOf('kit_items', { user_id: true, equipment_id: true }),
     key: ['user_id', 'equipment_id'],
     defaults: () => ({}),
     updatable: [],

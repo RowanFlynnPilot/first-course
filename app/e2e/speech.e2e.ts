@@ -114,7 +114,7 @@ test.describe('reading cook mode aloud', () => {
     await page.getByRole('link', { name: 'Next step' }).click()
     await expect(page.locator('.cook-count')).toHaveText(/^Step 7 of/)
     await page.clock.fastForward('05:01')
-    await expect(page.locator('.timer-chip-stir')).toHaveText('Sauce: stir it now')
+    await expect(page.locator('.timer-chip-stir')).toHaveText('Sauce: stir it, then tap here')
     await page.clock.runFor('00:02')
     await expect.poll(() => said(page)).toContain('Sauce: stir it now.')
   })

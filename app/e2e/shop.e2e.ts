@@ -57,9 +57,10 @@ test.describe('this week: the plan and the grocery list', () => {
       void dialog.accept()
     })
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toHaveText(
+    await expect(page.locator('.shop-done')).toHaveText(
       // Nothing was bought to cook, so no way to the menu to cook it.
       'Done shopping. Into your pantry: extra-virgin olive oil and kosher salt. Sheet-pan sausage and vegetables stays on the list for what you did not check off.',
+      { useInnerText: true },
     )
     // The confirm names what was not bought, and that its recipe stays on the list.
     expect(asked).toHaveLength(1)
@@ -75,7 +76,7 @@ test.describe('this week: the plan and the grocery list', () => {
     const unchecked = page.getByRole('checkbox', { checked: false })
     while ((await unchecked.count()) > 0) await unchecked.first().click()
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toHaveText('Done shopping. Into your pantry: black pepper. Go to the menu to cook')
+    await expect(page.locator('.shop-done')).toHaveText('Done shopping. Into your pantry: black pepper. Go to the menu to cook', { useInnerText: true })
     expect(asked).toHaveLength(1)
     expect(kitchen.backend.table('plan_items')).toMatchObject([{ recipe_id: 'sheet-pan-sausage', shopped: true }])
     expect(await phoneChecks(page)).toEqual([])
@@ -228,7 +229,7 @@ test.describe('this week: the plan and the grocery list', () => {
     await expect(fork).toBeChecked()
     page.once('dialog', (dialog) => void dialog.accept())
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toBeVisible()
+    await expect(page.locator('.shop-done')).toBeVisible()
     expect(kitchen.backend.table('kit_items').map((row) => row.equipment_id)).toContain('fork')
     await expect(kit.getByRole('checkbox', { name: /^Fork/ })).toHaveCount(0)
   })
@@ -263,7 +264,7 @@ test.describe('this week: the plan and the grocery list', () => {
     // Signal again: the same tap finishes it.
     await page.unroute('https://e2e.supabase.test/**', offline)
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toBeVisible()
+    await expect(page.locator('.shop-done')).toBeVisible()
     expect(kitchen.backend.table('plan_items')).toMatchObject([{ recipe_id: 'chopped-salad', shopped: true }])
   })
 
@@ -325,6 +326,13 @@ test.describe('this week: the plan and the grocery list', () => {
     await expect(page.locator('.tab-kept mark')).toHaveText('$11.25')
   })
 
+  test('a corrected price that makes ordering the cheaper one says so plainly, not as money kept', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/chopped-salad', { orders: { 'chopped-salad': 100 } })
+    await expect(page.locator('.tab-over')).toHaveText('Cooking costsFor 2 servings$5.85 more each time')
+    // Yolk means earned: no marker here.
+    await expect(page.locator('.tab mark')).toHaveCount(0)
+  })
+
   test('the ordering price is corrected on the recipe page, and can go back to the estimate', async ({ page, kitchen }) => {
     await kitchen.open('#/recipe/chopped-salad')
     const kept = page.locator('.tab-kept mark')
@@ -336,9 +344,28 @@ test.describe('this week: the plan and the grocery list', () => {
     await expect(field).toHaveValue('9.50')
     await field.fill('a lot')
     await page.getByRole('button', { name: 'Save price' }).click()
-    await expect(page.getByRole('alert')).toContainText('like 3.49')
+    await expect(page.getByRole('alert')).toHaveText('Enter the menu price of one serving, like 12.50.')
     expect(kitchen.backend.table('order_prices')).toEqual([])
 
+    await field.fill('12')
+    // The sum the cook was looking at, worked out as it is typed.
+    await expect(page.locator('.price-sum')).toHaveText('$12.00 on the menu comes to $15.96 a serving with fees and tip.')
+    // A slip of the decimal point is asked about, and "No" saves nothing.
+    await field.fill('950')
+    const asked: string[] = []
+    page.once('dialog', (dialog) => {
+      asked.push(dialog.message())
+      void dialog.dismiss()
+    })
+    await page.getByRole('button', { name: 'Save price' }).click()
+    expect(asked).toEqual(['That is $950.00. The estimate is $9.50. Save $950.00?'])
+    expect(kitchen.backend.table('order_prices')).toEqual([])
+    // Saved as it stood, it is no correction: nothing is stored to pin today's estimate.
+    await field.fill('9.50')
+    await page.getByRole('button', { name: 'Save price' }).click()
+    await expect(page.getByRole('button', { name: '$12.64: correct the menu price' })).toBeFocused()
+    expect(kitchen.backend.table('order_prices')).toEqual([])
+    await page.getByRole('button', { name: '$12.64: correct the menu price' }).click()
     await field.fill('12')
     await page.getByRole('button', { name: 'Save price' }).click()
     // $12.00 on the menu: two servings cost $6.65 more to order, so you keep that much more.
@@ -413,7 +440,7 @@ test.describe('this week: the plan and the grocery list', () => {
     // The laptop plans the eggs after the phone loaded its list.
     kitchen.backend.writeElsewhere('plan_items', { recipe_id: 'soft-scrambled-eggs', shopped: false })
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toBeVisible()
+    await expect(page.locator('.shop-done')).toBeVisible()
     const plan = Object.fromEntries(kitchen.backend.table('plan_items').map((row) => [row.recipe_id, row.shopped]))
     expect(plan).toEqual({ 'chopped-salad': true, 'soft-scrambled-eggs': false })
   })
@@ -449,7 +476,7 @@ test.describe('the cart, round 9', () => {
     await expect(page.getByText('Checked off for a recipe no longer on the list. Done shopping puts them in your pantry.')).toBeVisible()
     await expect(page.getByRole('checkbox', { name: 'Kosher salt' })).toBeChecked()
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toBeFocused()
+    await expect(page.locator('.shop-done')).toBeFocused()
     expect(kitchen.backend.table('pantry_items').map((row) => row.ingredient_id).toSorted()).toEqual(['kosher-salt', 'olive-oil'])
   })
 })
@@ -472,8 +499,17 @@ test.describe('the cart, round 10', () => {
     await expect(page.getByText(/in the cart\. The first was checked off Saturday\.$/)).toBeVisible()
     await page.getByRole('button', { name: 'Done shopping' }).click()
     // Chicken keeps two days from Saturday: today is its last.
-    await expect(page.getByText(/^Done shopping\./)).toContainText(`${thighs.title}: cook it by today`)
+    await expect(page.locator('.shop-done')).toContainText(`${thighs.title}: cook it by today`)
     expect(kitchen.backend.table('plan_items')).toMatchObject([{ recipe_id: thighs.id, shopped: true, shopped_on: '2026-10-10' }])
+  })
+
+  test('a long run of kit put away is a count, under the day the meat is due', async ({ page, kitchen }) => {
+    await page.clock.install({ time: new Date('2026-10-11T17:00:00-05:00') })
+    await kitchen.open('#/shop', { ...OPEN, plan: [thighs.id], checks: everything(thighs.id), kitChecks: thighs.content.equipment })
+    await page.getByRole('button', { name: 'Done shopping' }).click()
+    const done = page.locator('.shop-done')
+    await expect(done.locator('p').first()).toContainText(`${thighs.title}: cook it by Tuesday`)
+    await expect(done.locator('p').nth(1)).toContainText(`Into your kit: ${thighs.content.equipment.length} things.`)
   })
 
   test('meat checked off for a recipe that stays on the list still gets its day', async ({ page, kitchen }) => {
@@ -487,7 +523,7 @@ test.describe('the cart, round 10', () => {
     })
     page.once('dialog', (dialog) => void dialog.accept())
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toContainText(
+    await expect(page.locator('.shop-done')).toContainText(
       'The boneless skinless chicken thighs you checked off: cook it by Tuesday, or freeze it tonight.',
     )
   })

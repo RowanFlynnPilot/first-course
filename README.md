@@ -140,7 +140,7 @@ npm run screens
 
 The deploy workflow runs these, and nothing deploys unless all pass:
 
-- [x] `npm test`: 242 unit tests. The curriculum's graph rules, raw-meat
+- [x] `npm test`: 244 unit tests. The curriculum's graph rules, raw-meat
       safety, burners turned off, the stove fan, knives to the dish rack,
       step length, the serial comma and names without commas, cans and rice
       and beginner times, every recipe's Nailed it cues and troubles, XP and
@@ -151,7 +151,7 @@ The deploy workflow runs these, and nothing deploys unless all pass:
 - [x] `npx tsc -b`, the type check.
 - [x] `npm run lint`, where a warning fails like an error.
 - [x] `npm run build`.
-- [x] `npm run e2e`: 283 tests that drive the built app at phone size against
+- [x] `npm run e2e`: 289 tests that drive the built app at phone size against
       a fake Supabase that enforces the real grants. They cover:
   - signing in and up, a password reset, an expired or forged email link, a
     link that asks before it signs in, creating
@@ -222,7 +222,7 @@ These need hardware, a kitchen, or a store:
 - [ ] Turn on "Read steps and timers aloud" in cook mode, in the installed
       app: each Next step is read out, and a timer's words come after its
       beeps. Check it with the silent switch on, and what a podcast does.
-- [ ] On an iPhone, build the Shortcut from "Set it up once" under a long
+- [ ] On an iPhone, build the Shortcut from "First time? Set up the iPhone's timer" under a long
       timer, then tap "Also start the iPhone's timer": Shortcuts asks to
       open, the Clock timer matches (900 taken as seconds), and the small
       arrow brings you back. Lock the phone: the Clock timer rings. Note
@@ -263,7 +263,7 @@ gh variable set VITE_SUPABASE_URL --body "https://<ref>.supabase.co"; gh variabl
 git push -u origin main; gh run watch
 ```
 
-`.github/workflows/deploy.yml` lints, tests, runs the e2e suite (against its
+`.github/workflows/deploy.yml` lints, type checks, tests, runs the e2e suite (against its
 own build, pointed at the fake Supabase) and builds `app/` with those repo
 variables, then deploys `app/dist`. If a variable is missing the first step
 fails and names it. A failed e2e run keeps its Playwright traces as an

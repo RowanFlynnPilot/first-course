@@ -765,3 +765,39 @@ has been tried on a device yet (the README lists what to check).
   - Added, kept small because no dish has been cooked from the app yet: "Make
     it yours" on the six First course recipes, shown once one is mastered,
     and order prices a cook can correct (00012).
+- **The thirteenth review** (January 2, 2027): four reviewers (the First
+  course read as a first-time cook, every screen at phone size, the logic of
+  what the phone keeps, and the build and tests). No migration. Fixed:
+  - The recipes: produce is rinsed and hands are washed after raw egg; soft
+    eggs name who should cook them firm; pasta water is taken once the
+    burner is off; the aglio's oil and garlic start in a cold skillet, with
+    what to do if the pasta timer rings first; the fried-egg bowl's crowded
+    step became two; the eggs take 15 minutes, the marinara an hour, the
+    limone 45 minutes; amounts of a part-used staple are pictured ("a fifth
+    of a new 5-ounce wedge"); the flip and the lid of the grilled cheese.
+  - At the stove: "stir it" and "Stirred" were two small targets and are
+    one button; a finished timer's "Done" is a solid button; a double tap
+    on "Next step" skipped the last step to the log form, which now also
+    has a way back to it.
+  - The menu and the shop: "Where to start" asked a cook whose dinner was
+    ready to plan and shop first; a dish cooked today was offered again
+    tonight; Done shopping buried the day the meat is due under a list of
+    tools; the locked notice ran five dish names into one sentence; "I have
+    all of these" checked off a course's kit on one stray tap; the notes
+    box's placeholder read as an answer already given.
+  - Prices: the menu-price form did not say what the figure becomes with
+    fees and tip, its errors spoke of packages, a slipped decimal point was
+    saved without a word, and a price that put ordering under cooking was
+    shown as money kept, with the yolk.
+  - What the phone keeps: a cook in progress, timers, a cart or an eaten
+    list the app could not read threw on every open; each is now forgotten
+    as it throws (`lib/kept.ts`). A check made in the store while a
+    catch-up was out cost a second read of everything; a cart check is no
+    longer counted as a write.
+  - The build and tests: the worker's install downloaded the fonts a second
+    time on every deploy; the e2e suite ran on the wall clock against
+    October's seeds, so every menu it drew was "Welcome back" (it now opens
+    on a fixed evening); the fake's columns are held to the generated
+    types; the build throws if its chunks are not split off.
+  Left for Rowan: whether a running app may update itself, whether the
+  rule of "Make it yours" shows before mastery, and what to build next.

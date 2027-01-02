@@ -1,7 +1,7 @@
 // Cook mode: one step per screen, sized to be read from across the counter.
 // The step lives in the URL, so the back button and a reload both behave.
 
-import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { EquipmentList } from '../components/EquipmentList'
 import { IngredientList } from '../components/IngredientList'
@@ -15,7 +15,7 @@ import { usePageTitle } from '../components/usePageTitle'
 import type { EquipmentId } from '../curriculum/equipment'
 import { INGREDIENTS } from '../curriculum/ingredients'
 import type { Recipe, RecipeContent, Trouble } from '../curriculum/types'
-import { clearCooking, cooksSince, loadCooking, saveCooking } from '../lib/cooking'
+import { clearCooking, cooksSince, DOUBLE_TAP_MS, loadCooking, saveCooking } from '../lib/cooking'
 import { canSpeak, readAloudOn, say, setReadAloud, stepSpeech, stopSpeaking } from '../lib/speech'
 import { clearTimers, loadTimers } from '../lib/timers'
 import { formatClock, inSentence, localDateString, readyAt } from '../lib/format'
@@ -102,6 +102,8 @@ function CookMode({
   const startButton = useFocusTarget<HTMLButtonElement>('timer-start')
   const stopButton = useFocusTarget<HTMLButtonElement>('timer-stop')
   const onward = useFocusTarget<HTMLAnchorElement>('cook-onward')
+  // When "Next step" was last tapped, on the events' own clock: see DOUBLE_TAP_MS.
+  const lastOnward = useRef(Number.NEGATIVE_INFINITY)
 
   // The cook in progress, so the menu can bring the cook back to this step if the phone closes the app.
   useEffect(() => {
@@ -210,19 +212,18 @@ function CookMode({
       {elsewhere.length + skipped.length + timers.stirring.length > 0 && (
         <ul className="timer-strip">
           {timers.stirring.map((label) => (
-            <li key={`stir:${label}`} className="timer-line">
-              <span className="timer-chip timer-chip-stir">{label}: stir it now</span>
+            <li key={`stir:${label}`}>
+              {/* The reminder is the button: a cook with a spoon in one hand taps the biggest thing there. */}
               <button
-                className="link-button"
+                className="timer-chip timer-chip-stir"
                 type="button"
-                aria-label={`Stirred: ${label}`}
                 onClick={() => {
-                  // The reminder goes with its button: focus moves on to the way forward.
+                  // The reminder goes with the tap: focus moves on to the way forward.
                   focusNext('cook-onward')
                   timers.stirred(label)
                 }}
               >
-                Stirred
+                {label}: stir it, then tap here
               </button>
             </li>
           ))}
@@ -364,7 +365,8 @@ function CookMode({
             className="button"
             to={`/cook/${recipe.id}/${step + 1}`}
             ref={onward}
-            onClick={() => {
+            onClick={(event) => {
+              lastOnward.current = event.timeStamp
               if (aloud && following !== undefined) say(stepSpeech(step + 1, last, inWords(step + 1, following.text)))
             }}
           >
@@ -376,6 +378,11 @@ function CookMode({
             to={`/cook/${recipe.id}/log`}
             ref={onward}
             onClick={(event) => {
+              // The second tap of a double tap on "Next step" lands here, where that button was.
+              if (event.timeStamp - lastOnward.current < DOUBLE_TAP_MS) {
+                event.preventDefault()
+                return
+              }
               // Cooked, not yet logged: the menu asks how it went until the cook is saved.
               if (stopsTimers(event, 'A timer is still running. Stop it and log the cook?')) {
                 saveCooking(localStorage, userId, { recipeId: recipe.id, step: 'log', from, cooksBefore, at: Date.now() })
@@ -424,7 +431,8 @@ function TimerChip({
       {remaining === 0 && (
         <>
           <span className="timer-done">{done}</span>
-          <button className="link-button" type="button" aria-label={`Done: ${label}`} onClick={onDone}>
+          {/* Solid: the order is carried out, and this is the tap that says so. */}
+          <button className="button" type="button" aria-label={`Done: ${label}`} onClick={onDone}>
             Done
           </button>
         </>

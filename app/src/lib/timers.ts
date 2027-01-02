@@ -14,6 +14,7 @@
 // never started and can offer them on a later step.
 
 import { RESUME_FOR_MS } from './cooking'
+import { readKept } from './kept'
 
 /**
  * One timer: when it ends, whether its ring is over (the cook tapped the
@@ -55,8 +56,10 @@ export function dueTimers(timers: Timers, now: number): string[] {
 }
 
 export function loadTimers(storage: Storage, owner: string, recipeId: string): Timers {
-  const stored = storage.getItem(key(owner, recipeId))
-  if (stored === null) return {}
+  return readKept(storage, key(owner, recipeId), (stored) => timersIn(stored, recipeId)) ?? {}
+}
+
+function timersIn(stored: string, recipeId: string): Timers {
   const parsed: unknown = JSON.parse(stored)
   if (typeof parsed !== 'object' || parsed === null) throw new Error(`Saved timers for ${recipeId} are not an object`)
   return Object.fromEntries(

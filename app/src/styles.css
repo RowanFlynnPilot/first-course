@@ -2649,3 +2649,76 @@ mark {
     border-radius: 0 var(--radius-control) var(--radius-control) 0;
   }
 }
+
+/* ── Notices of several parts, and a few small controls ── */
+
+/* The stir reminder is a button: the same solid pill, in the page's type, that answers a tap. */
+button.timer-chip-stir {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* A notice of several paragraphs: Done shopping (what is due, then what went where), a locked dish and the way there. */
+.shop-done p,
+.locked-notice p {
+  margin: 0;
+}
+
+.shop-done p + p,
+.locked-notice p + p {
+  margin-top: 0.5rem;
+}
+
+.shop-done strong {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+/* The way to a locked dish, one recipe a row, numbered by the order to cook them in. */
+.way-there {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: way;
+}
+
+.way-there .unlocked-row {
+  grid-template-columns: 1.5rem auto 1fr;
+  color: var(--rim);
+}
+
+.way-there .unlocked-row::before {
+  counter-increment: way;
+  content: counter(way) '.';
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The way from the after-cook notice to the page that now says more: a full-height tap target. */
+.notice-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  font-weight: 700;
+}
+
+/* A corrected price that puts ordering under cooking: said in the row "You keep" would have, without its size. */
+.tab-over {
+  font-weight: 700;
+}
+
+/* What a typed menu price comes to: a line kept open, so the buttons under it do not jump as it fills. */
+.price-sum {
+  min-height: 1.5em;
+  margin: -0.25rem 0 0;
+}
+
+/* By night the text is light, and a yolk band behind it would leave the digits at under 2:1: the band
+   drops to a line under them. */
+@media (prefers-color-scheme: dark) {
+  mark {
+    text-decoration-thickness: 0.16em;
+    text-underline-offset: 0.18em;
+  }
+}

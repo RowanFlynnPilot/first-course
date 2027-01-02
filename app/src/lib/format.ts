@@ -153,21 +153,40 @@ export function listOf(items: readonly string[]): string {
 /** The most a package can cost, as the database checks it. */
 export const MAX_PRICE_CENTS = 100_000
 
+/** What a price form says when it cannot take what was typed: `ask` for nothing usable, `one` for far too much. */
+export interface PriceWords {
+  readonly ask: string
+  readonly one: string
+}
+
+export const PACKAGE_PRICE_WORDS: PriceWords = {
+  ask: 'Enter the price you paid, like 3.49.',
+  one: 'Enter the price of one package, like 3.49.',
+}
+
+export const MENU_PRICE_WORDS: PriceWords = {
+  ask: 'Enter the menu price of one serving, like 12.50.',
+  one: 'Enter the menu price of one serving, like 12.50.',
+}
+
 /**
- * A price typed by the cook, in cents: "3.49", "$3.49", "3", "3.5" or ".99".
- * Anything else, or nothing above zero, says what to type.
+ * A price typed by the cook, in cents: "3.49", "$3.49", "3", "3.", "3.5" or ".99".
+ * Anything else, or nothing above zero, says what to type, in the words of the price being asked for.
  */
-export function parseCents(typed: string): number {
-  const match = /^\$?\s*(\d*)(?:\.(\d{1,2}))?$/.exec(typed.trim())
+export function parseCents(typed: string, words: PriceWords = PACKAGE_PRICE_WORDS): number {
+  const match = /^\$?\s*(\d*)(?:\.(\d{0,2}))?$/.exec(typed.trim())
   const dollars = match?.[1] ?? ''
   const cents = match?.[2] ?? ''
-  if (match === null || (dollars === '' && cents === '')) throw new Error('Enter the price you paid, like 3.49.')
+  if (match === null || (dollars === '' && cents === '')) throw new Error(words.ask)
   const total = Number(dollars || '0') * 100 + Number(cents.padEnd(2, '0'))
-  if (total <= 0) throw new Error('Enter the price you paid, like 3.49.')
-  // The database refuses more (00008), and no package here costs that much.
-  if (total > MAX_PRICE_CENTS) throw new Error('That is more than $1,000. Enter the price of one package, like 3.49.')
+  if (total <= 0) throw new Error(words.ask)
+  // The database refuses more (00008, 00012), and nothing here costs that much.
+  if (total > MAX_PRICE_CENTS) throw new Error(`That is more than $1,000. ${words.one}`)
   return total
 }
+
+/** How many times the app's own price a typed one may be, or be under, before the form asks if it is right. */
+export const PRICE_ASK_FACTOR = 5
 
 /** "knife basics, heat control, and roasting" */
 export function skillList(ids: readonly TechniqueId[]): string {

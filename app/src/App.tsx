@@ -476,7 +476,19 @@ function Kitchen({
         }
         setLogs(loadedLogs)
         setChef(loadedChef)
-        setShop(loadedShop)
+        // The cart is this phone's own, and the cook may have checked something off while the read was out
+        // (in a store, on weak signal): what Supabase has is new, and the cart stays as it stands now.
+        setShop((previous) =>
+          previous === null
+            ? loadedShop
+            : settleCart({
+                ...loadedShop,
+                checks: previous.checks,
+                kitChecks: previous.kitChecks,
+                checkedFor: previous.checkedFor,
+                since: previous.since,
+              }),
+        )
         setLoadedAt(Date.now())
       })
       .catch((cause: Error) => {
@@ -578,8 +590,9 @@ function Kitchen({
   // Every write's change applies to the latest state, never to what a screen
   // drew from, so two writes that land close together both stay. The cart
   // settles to whatever list the change leaves (settleCart in lib/cart.ts).
-  const changeShop: ShopChange = (change) => {
-    writes.current += 1
+  const changeShop: ShopChange = (change, where) => {
+    // A change to the cart sends nothing, so a load that is out has nothing older to bring back.
+    if (where !== 'phone') writes.current += 1
     setShop((previous) => {
       if (previous === null) throw new Error('The shop changed before it loaded')
       return settleCart(change(previous))

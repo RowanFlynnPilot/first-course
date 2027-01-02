@@ -61,7 +61,11 @@ describe('the after-cook notice', () => {
   it('announces mastery and the end of XP for a recipe', () => {
     const eggs = recipeById('soft-scrambled-eggs')
     const two = [log(eggs.id, 2), log(eggs.id, 2)]
-    expect(cookNotice(eggs, two, log(eggs.id, 3), 'Remy', ESTIMATES).cooking).toContain('Soft scrambled eggs on toast is mastered.')
+    const mastering = cookNotice(eggs, two, log(eggs.id, 3), 'Remy', ESTIMATES)
+    expect(mastering.cooking).toContain('Soft scrambled eggs on toast is mastered.')
+    // Its page now has "Make it yours": the notice links there. Not for a cook that masters nothing.
+    expect(mastering.yours).toBe(true)
+    expect(cookNotice(eggs, [], log(eggs.id, 3), 'Remy', ESTIMATES).yours).toBe(false)
     const five = [...two, log(eggs.id, 3), log(eggs.id, 3), log(eggs.id, 3)]
     // A Nailed it still beats one of the two Decents among the best five: tier 1, 30 for 20.
     expect(cookNotice(eggs, five, log(eggs.id, 3), 'Remy', ESTIMATES)).toMatchObject({ xp: 10, standing: [] })

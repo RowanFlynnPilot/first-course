@@ -58,6 +58,14 @@ describe('the cart', () => {
     storage.setItem('first-course:cart:rowan', JSON.stringify({ checks: ['lemon', 'unicorn'], kitChecks: [], checkedFor: [], since: NOW }))
     expect(() => loadCart(storage, 'rowan')).toThrow('Your grocery list has an ingredient the menu no longer has: unicorn')
   })
+
+  it('forgets a cart it cannot read as it says so, so the next open is not stopped by it too', () => {
+    const storage = memoryStorage()
+    storage.setItem('first-course:cart:rowan', JSON.stringify({ checks: 'lemon', kitChecks: [], checkedFor: [], since: NOW }))
+    expect(() => loadCart(storage, 'rowan')).toThrow('not a list')
+    expect(storage.length).toBe(0)
+    expect(loadCart(storage, 'rowan')).toEqual(EMPTY_CART)
+  })
 })
 
 describe('settling the cart to the list', () => {
@@ -193,5 +201,18 @@ describe('the cooks in progress', () => {
     expect(() => loadCooking(storage, 'rowan', THIGHS, NOW)).toThrow('malformed')
     storage.setItem(`first-course:cooking:rowan:${THIGHS}`, JSON.stringify({ recipeId: THIGHS, step: 3, at: NOW }))
     expect(() => loadCooking(storage, 'rowan', THIGHS, NOW)).toThrow('malformed')
+  })
+
+  it('forget a malformed one as they refuse it, and one left too long ago', () => {
+    const storage = memoryStorage()
+    // In an older shape, and years old: the menu reads every cook in progress, so it would fail on every open.
+    storage.setItem(`first-course:cooking:rowan:${THIGHS}`, JSON.stringify({ recipeId: THIGHS, step: 3, at: 1 }))
+    expect(() => cooksInProgress(storage, 'rowan', NOW)).toThrow('malformed')
+    expect(storage.length).toBe(0)
+    expect(cooksInProgress(storage, 'rowan', NOW)).toEqual([])
+    // A good one left past its time goes too, or one would stay for every recipe ever started.
+    saveCooking(storage, 'rowan', { ...cooking, at: NOW - RESUME_FOR_MS - 1 })
+    expect(loadCooking(storage, 'rowan', THIGHS, NOW)).toBeNull()
+    expect(storage.length).toBe(0)
   })
 })

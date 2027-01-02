@@ -15,14 +15,16 @@ const files = shellAddresses(scope, SHELL.files)
 const shell = new Set(files)
 
 /**
- * Keeps the whole deploy, or nothing. Past the browser's own cache (GitHub
- * Pages lets it keep a file 10 minutes), except a hashed file, whose name is
- * its content: the page may just have loaded it, and on weak signal a second
- * copy would compete with the open.
+ * Keeps the whole deploy, or nothing. Each file is checked with the server
+ * first (GitHub Pages lets the browser keep one 10 minutes unasked), and
+ * downloaded again only if it changed: the page preloaded the fonts seconds
+ * ago, and they are a third of a first open. A hashed file, whose name is its
+ * content, is not even asked about: the page may just have loaded it, and on
+ * weak signal a second copy would compete with the open.
  */
 async function keepShell(): Promise<void> {
   const cache = await caches.open(SHELL.cache)
-  await cache.addAll(files.map((file) => new Request(file, { cache: isHashed(file, scope) ? 'default' : 'reload' })))
+  await cache.addAll(files.map((file) => new Request(file, { cache: isHashed(file, scope) ? 'default' : 'no-cache' })))
 }
 
 self.addEventListener('install', (event) => {

@@ -163,6 +163,7 @@ app/
       snapshot.ts, speech.ts,  the kitchen as this phone last loaded it; cook mode read aloud; the
         apple.ts                 iPhone's own timer (appleDevice, shortcutUrl)
       memoryStorage.ts         a Storage for the tests of what the phone keeps
+      kept.ts                  readKept(): a kept copy that cannot be read is forgotten as it throws
       cost.ts                  cook cost, order cost, kept; packagePriceCents() and menuPriceCents() are
                                  the only price reads
       grocery.ts               the grocery list: whole packages per store section, checkout total
@@ -373,6 +374,10 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   nonstick skillet included (tested). Name them too wherever a hot pan comes
   out of the oven, a hot metal handle gets held, or a pot of boiling water
   gets drained (colander in the sink, tip the pot away from you: tested).
+  Pasta water is taken once the burner is off and the bubbling has stopped,
+  the mug dipped by its handle (the carbonara's pasta is still cooking: by
+  the handle). Food on a hot sheet pan is turned with the spatula, a mitt
+  on the pan, and a lid comes off a hot skillet with a mitt, tilted away.
   Push the food aside before tilting a pan to spoon off fat: one hand
   tilts, the other spoons. Never tip a hot skillet onto a plate: lift the
   food out with the spatula. Never tip or tilt a full skillet over a
@@ -421,7 +426,8 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   sauce, because the earlier step is no longer on screen.
 - A timed simmer whose step says "stirring every 5 minutes" gives its timer
   `stirEvery: 300` (seconds): cook mode beeps once, softly, and shows "Sauce:
-  stir it now" with "Stirred" on whatever step the cook is on. The two are
+  stir it now" on whatever step the cook is on, the words on one button to
+  tap once it is stirred ("Sauce: stir it, then tap here"). The two are
   kept in step both ways (tested). A schedule with no timer (judged by eye)
   has nothing to count from.
 - Times are a beginner's: a first-timer chops slowly and reads every step.
@@ -601,7 +607,8 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
 - `pathTo(recipe, logs)`: every recipe to cook, each at Decent or better,
   before a locked one opens, each after the ones it needs. When a teacher is
   locked too, the locked notice adds "The way there, each cooked at Decent
-  or better: …, then this." A course
+  or better, then this:" and a numbered list, each recipe with its plate,
+  so the ones already cooked show. A course
   whose every recipe is locked says "Opens as you learn … skills".
 - `lastNote` and `lastTroubles` (the latest cook's only) read the log
   themselves; everything else above reads `progressOf`. `keptTroubles`
@@ -884,7 +891,12 @@ needs the clock past a renewal jumps once, then lets the reads go out on the
 running clock. Service workers are blocked except in `offline.e2e.ts`, and
 a worker's requests count toward "no other site"; a new `sw.js` cannot be
 staged, so its rules are unit-tested (`src/sw/route.test.ts`). Overflow and
-contrast run by day and by night. `E2E_PORT` sets the port (4183). The
+contrast run by day and by night. Every test opens on `SEEDED_EVENING`
+(October 15, 2026, two weeks after the seeds' cooks) unless it installs a
+clock of its own, after asking for the `kitchen` fixture: on the wall clock
+every seeded menu would be the "Welcome back" one. The fake's columns are
+held to `database.types.ts` (`columnsOf`), so a migration's new column is
+a compile error there until the fake has it. `E2E_PORT` sets the port (4183). The
 deploy workflow runs the suite before the build; a failed run keeps its
 traces as an artifact.
 
@@ -978,7 +990,12 @@ traces as an artifact.
   (`no-cache`), and it and every hashed file it names must arrive within 4
   seconds, or the kept page opens: a new page whose scripts stall would open
   on nothing. A 5xx counts as no answer. The page is never cached from the
-  network; hashed files are cache-first (`ignoreVary`). `sw.js` is checked
+  network; hashed files are cache-first (`ignoreVary`). The install asks
+  the server about each unhashed file (`no-cache`) and downloads only what
+  changed: the fonts are a third of a first open. The PNG icons are not in
+  the shell (the phone reads them once, on install to the home screen). The
+  build splits React, the Supabase clients and the curriculum into chunks
+  of their own, and `appShell()` throws if one is missing. `sw.js` is checked
   past the cache on every open (`updateViaCache: 'none'`), so only a slow
   open, or an offline one that later gets signal, runs the kept shell, until
   the next open. The kitchen snapshot (`lib/snapshot.ts`,
@@ -1014,12 +1031,15 @@ traces as an artifact.
   the pantry covers it, `readyTonight`; how bought groceries stand is under
   "Bought meat"), the card leads with Start cooking. Under the card, "Also
   ready tonight, with what you have" lists up to three other such recipes,
-  quickest first.
+  quickest first, leaving out anything cooked today.
 - **A cook can be logged without cook mode**: "Log a cook" on the recipe
   page opens the same form (`/cook/:id/log`, behind the same `cookable()`).
   The form has a "Cooked on" date, today in the cook's time zone by default
   (or the day cook mode finished it) and never later, for a cook made away
-  from the app.
+  from the app. Reached from cook mode, it has "Back to step N" beside the
+  way back to the recipe; and "Finish and log it" ignores a tap within half
+  a second of "Next step" (`DOUBLE_TAP_MS`), which appears under the same
+  finger: a double tap would skip the last step.
 - **The last note, and what went wrong, come back.** Both cook forms show
   "What Nailed it looks like" with the ratings, ask "What went wrong?" for
   Rough or Decent only, and name the notes "One thing to do differently
@@ -1078,7 +1098,9 @@ traces as an artifact.
   is a failed load (above). Every write's change applies to the latest
   state, never to what a screen drew from, and `App.tsx` counts writes: a catch-up that was out while a
   write landed may have read the database before it, so it is thrown away
-  and read again. A cook deleted elsewhere turns its change screen into
+  and read again. A cart check sends nothing, so it is not counted
+  (`ShopChange`'s `'phone'`): a load that lands keeps the cart as it is
+  then, and a shopper on weak signal does not pay for a second read. A cook deleted elsewhere turns its change screen into
   "That cook is not in your log".
 - **A save is never logged twice.** The log form makes the cook's id once
   (`newCookId` in `cookLogs.ts`), and sends it with the insert. When a save
@@ -1138,7 +1160,10 @@ traces as an artifact.
   with `autocomplete="new-password"` and the 8-character hint. Each mode has
   its own heading, which takes focus when the mode changes.
 - **Before the first cook**, the menu shows "Where to start": check off the kit,
-  check off the pantry, plan, shop, cook, each checked off from the data. Until
+  check off the pantry, plan, shop, cook, each checked off from the data. When
+  the card's dish is ready tonight it drops the plan and the shop: what is
+  unchecked, then "Cook …, then log how it went"; in a browser tab it adds
+  how to put the app on the home screen. Until
   any kit is checked off, equipment lists show one pointer to the kit instead of
   "Not in your kit yet" on every tool, and the menu's First course says
   "Check your kit" instead of a count of things to get.
@@ -1163,7 +1188,7 @@ traces as an artifact.
   of the list (not the top of a long one), "I have all of these" to "You
   have all of it.", "Wear it" to "Wearing it.", Done shopping to its
   message, "All eaten" on the last leftover and "Not cooking it now" to the
-  suggestion's heading, "Stirred" to Next step. Where a write only renames
+  suggestion's heading, the stir button to Next step. Where a write only renames
   its button ("Add to this week" becomes "Take off this week"), the status
   beside it says what landed ("Added to this week."). The target is named
   only after the write succeeds (a failed one leaves focus on its button),
@@ -1395,7 +1420,8 @@ from links on the menu (This week, Pantry, Kit, Spices).
 - **Bought meat, and groceries that age.** The app works out the day to
   cook a bought recipe by (`cookBy` in `lib/freshness.ts`: the bought day
   plus the `fridgeDays` of the meat that keeps least, for meat that keeps a
-  week or less). Done shopping says it ("Seared chicken thighs with roasted
+  week or less). Done shopping says it first, in bold, above what went into
+  the pantry and the kit ("Seared chicken thighs with roasted
   broccoli: cook it by Tuesday, or freeze the meat tonight and thaw it in
   the fridge the night before you cook."), the plan row and the recipe page
   say "Groceries bought. Cook it by Tuesday", and the menu suggests the
@@ -1445,8 +1471,8 @@ from links on the menu (This week, Pantry, Kit, Spices).
   phone", above). "Done shopping" asks first if anything is unchecked,
   naming it and the recipes that stay on the list for it, then
   `finish_shopping()` puts the checked-off staples in the pantry and the
-  checked-off kit in the kit (past three things, the question gives the
-  kit's count, not its names), and marks shopped only the recipes the shop
+  checked-off kit in the kit (past three things, the question and the
+  message after give the kit's count, not its names), and marks shopped only the recipes the shop
   covered, every ingredient checked off or in the pantry (`boughtFor` in
   `grocery.ts`), in one transaction. A recipe with a line left unchecked
   (the store was out of chicken) stays on the list with that line's check,
@@ -1471,13 +1497,19 @@ from links on the menu (This week, Pantry, Kit, Spices).
   `packagePriceCents(id, prices)` in `cost.ts`; kept totals use current
   prices, not the price on the day. What a dish costs to order is corrected
   the same way (`PriceForm`), by a tap on the ordering price on its recipe
-  page: the form asks for the menu price of one serving, and fees and tip
-  are still added to it (`menuPriceCents(recipe, prices)`).
+  page: the form asks for the menu price of one serving, says what that
+  comes to with fees and tip as it is typed, and fees and tip are still
+  added to it (`menuPriceCents(recipe, prices)`). A price saved unchanged
+  stores nothing; one more than five times the estimate, or under a fifth
+  (`PRICE_ASK_FACTOR`), asks first: a slipped decimal point would rewrite
+  every kept total. Where a corrected price makes ordering the cheaper,
+  the page says "Cooking costs … more each time", with no yolk.
 - **The kit** (`curriculum/equipment.ts`, `lib/kit.ts`, `/kit`). Equipment
   has typed ids like ingredients. `coveredBy` says when one item does
   another's job (a stainless or cast-iron 12-inch skillet is also a 12-inch
   skillet). The kit screen files each item under the first course that
-  needs it, with "I have all of these" on each course (one request); the
+  needs it, with "I have all of these" on each course (one request, and
+  it asks first when more than one is unchecked); the
   menu says how many things each course still needs; recipe pages and step
   0 of cook mode mark "Not in your kit yet"; the shop screen lists what the
   week's plan still needs, as the list's last aisle.
@@ -1497,7 +1529,7 @@ from links on the menu (This week, Pantry, Kit, Spices).
 
 ## Where things stand, and what comes next
 
-As of December 26, 2026: Phases 1 to 3 are built and deployed, all 31
+As of January 2, 2027: Phases 1 to 3 are built and deployed, all 31
 recipes are written (four courses and the usual), 00001 to 00012 are live
 (`npx supabase db push --remote`: from version 3 the CLI works on a local
 database unless told so), and every push runs the unit and

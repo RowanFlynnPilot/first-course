@@ -8,6 +8,7 @@
 import { recipeById } from '../curriculum/recipes'
 import type { Recipe } from '../curriculum/types'
 import { addDays } from './freshness'
+import { readKept } from './kept'
 import type { CookLog } from './progress'
 
 /** Leftovers keep this many days in the fridge, as every recipe's last step says. */
@@ -57,13 +58,15 @@ const key = (owner: string) => `first-course:leftovers-eaten:${owner}`
 
 /** The cooks whose leftovers the cook said are eaten, kept on this phone, per account. */
 export function loadEaten(storage: Storage, owner: string): Set<string> {
-  const stored = storage.getItem(key(owner))
-  if (stored === null) return new Set()
-  const parsed: unknown = JSON.parse(stored)
-  if (!Array.isArray(parsed) || !parsed.every((id) => typeof id === 'string')) {
-    throw new Error('The leftovers marked eaten on this phone are not a list')
-  }
-  return new Set(parsed as string[])
+  return (
+    readKept(storage, key(owner), (stored) => {
+      const parsed: unknown = JSON.parse(stored)
+      if (!Array.isArray(parsed) || !parsed.every((id) => typeof id === 'string')) {
+        throw new Error('The leftovers marked eaten on this phone are not a list')
+      }
+      return new Set(parsed as string[])
+    }) ?? new Set()
+  )
 }
 
 /**

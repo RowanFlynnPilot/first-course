@@ -118,8 +118,10 @@ test.describe('badges', () => {
 })
 
 test.describe('the cooking streak', () => {
-  // Saturday, October 3, 2026.
-  test.beforeEach(async ({ page }) => {
+  // Saturday, October 3, 2026. The kitchen fixture is asked for here so that its own evening is set first,
+  // and this date after it.
+  test.beforeEach(async ({ page, kitchen }) => {
+    void kitchen
     await page.clock.install({ time: new Date('2026-10-03T12:00:00-05:00') })
   })
 

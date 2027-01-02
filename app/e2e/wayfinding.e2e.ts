@@ -13,9 +13,11 @@ test.describe('the next move', () => {
     await kitchen.open('#/recipe/chicken-pan-sauce', FRESH)
     const locked = page.locator('.notice').filter({ hasText: /^Locked\./ })
     await expect(locked).toContainText('Learn searing and judging doneness from Seared chicken thighs with roasted broccoli.')
-    await expect(locked).toContainText('The way there, each cooked at Decent or better:')
-    await expect(locked.getByRole('link', { name: 'Chopped salad with lemon vinaigrette' })).toBeVisible()
-    await expect(locked).toContainText(', then this.')
+    await expect(locked).toContainText('The way there, each cooked at Decent or better, then this:')
+    // One recipe a row, in the order to cook them, the last being the one that teaches what is missing.
+    const way = locked.getByRole('list', { name: /^The way there/ }).getByRole('link')
+    await expect(way.filter({ hasText: 'Chopped salad with lemon vinaigrette' })).toHaveCount(1)
+    await expect(way.last()).toHaveText('Seared chicken thighs with roasted broccoli')
   })
 
   test('a fresh menu suggests planning first, then shopping', async ({ page, kitchen }) => {
@@ -55,7 +57,9 @@ test.describe('the next move', () => {
 
   test('the recipe page says what “you keep” counts, and what the dish counts toward', async ({ page, kitchen }) => {
     await kitchen.open('#/recipe/chopped-salad', FRESH)
-    await expect(page.getByText('First course. Good cooks count toward the extras for the basics.')).toBeVisible()
+    // Above the title, only the course: what good cooks count toward waits under "Your cooks", once there are some.
+    await expect(page.locator('.recipe-head .row-note')).toHaveText('First course')
+    await expect(page.getByText(/count toward the chef’s extras/)).toHaveCount(0)
     await expect(page.locator('.tab-kept')).toContainText('For 2 servings')
     await page.goto('#/recipe/soft-scrambled-eggs')
     await expect(page.locator('.tab-kept')).toContainText('For 1 serving')
@@ -174,6 +178,7 @@ test.describe('keeping your place', () => {
 
   test('“I have all of these” leaves focus on what replaced it', async ({ page, kitchen }) => {
     await kitchen.open('#/kit', FRESH)
+    page.once('dialog', (dialog) => void dialog.accept())
     await page.getByRole('button', { name: 'I have all of these' }).first().click()
     await expect(page.getByText('You have all of it.').first()).toBeFocused()
   })

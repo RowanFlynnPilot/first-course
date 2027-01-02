@@ -196,7 +196,7 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
 
         <Resume userId={userId} logs={logs} now={now} />
 
-        {logs.length === 0 && <FirstSteps shop={shop} />}
+        {logs.length === 0 && <FirstSteps shop={shop} cookNow={readyTonight(next, shop, today) ? next : null} />}
         {away !== null && <WelcomeBack logs={logs} weeks={away} />}
 
         {/* Keyed by the dish, so a button busy for one suggestion is not busy for the next. */}
@@ -370,6 +370,11 @@ function CookedNotice({
             ))}
           </ul>
         )}
+        {notice.yours && (
+          <Link className="notice-link" to={`/recipe/${recipe.id}`}>
+            Its page now says how to make it yours
+          </Link>
+        )}
         <dl className="notice-figures">
           <div>
             <dt>XP</dt>
@@ -449,27 +454,53 @@ function StreakLine({ streak }: { streak: Streak }) {
  * done: the kit and the pantry first, so the first list does not buy what
  * the kitchen already has.
  */
-function FirstSteps({ shop }: { shop: Shop }) {
-  const steps = [
-    { done: shop.kit.size > 0, to: '/kit', text: 'Check off the kit you already own' },
-    { done: shop.pantry.size > 0, to: '/pantry', text: 'Check off the staples already in your pantry' },
-    { done: shop.plan.length > 0, to: '/shop', text: 'Add a recipe or two to this week' },
-    { done: shop.shopped.size > 0, to: '/shop', text: 'Shop for them, and tap “Done shopping”' },
-    { done: false, to: null, text: 'Cook, then log how it went' },
-  ]
+function FirstSteps({ shop, cookNow }: { shop: Shop; cookNow: Recipe | null }) {
+  const kit = { done: shop.kit.size > 0, to: '/kit', text: 'Check off the kit you already own' }
+  const pantry = { done: shop.pantry.size > 0, to: '/pantry', text: 'Check off the staples already in your pantry' }
+  // Once the dish on the card can be cooked with what is in the kitchen, planning and shopping are behind
+  // the cook (or were never needed): what is left is whatever of the kit and pantry is unchecked, and cooking.
+  const steps =
+    cookNow !== null
+      ? [kit, pantry]
+          .filter((step) => !step.done)
+          .concat({ done: false, to: `/cook/${cookNow.id}/0`, text: `Cook ${inSentence(cookNow.title)}, then log how it went` })
+      : [
+          kit,
+          pantry,
+          { done: shop.plan.length > 0, to: '/shop', text: 'Add a recipe or two to this week' },
+          { done: shop.shopped.size > 0, to: '/shop', text: 'Shop for them, and tap “Done shopping”' },
+          { done: false, to: null, text: 'Cook, then log how it went' },
+        ]
+  // Everything but the cooking is done: the card under this says "Start cooking", and a list of one would only push it down.
+  const setUp = cookNow !== null && steps.length === 1
   return (
     <section className="section">
       <h2 className="section-title">Where to start</h2>
-      <ol className="first-steps">
-        {steps.map((step) => (
-          <li key={step.text} className={step.done ? 'first-step-done' : undefined}>
-            {step.to === null ? step.text : <Link to={step.to}>{step.text}</Link>}
-            {step.done && <span className="row-note">Done</span>}
-          </li>
-        ))}
-      </ol>
+      {setUp ? (
+        <p className="section-note">You are set up. Cook tonight’s dish, then log how it went.</p>
+      ) : (
+        <ol className="first-steps">
+          {steps.map((step) => (
+            <li key={step.text} className={step.done ? 'first-step-done' : undefined}>
+              {step.to === null ? step.text : <Link to={step.to}>{step.text}</Link>}
+              {step.done && <span className="row-note">Done</span>}
+            </li>
+          ))}
+        </ol>
+      )}
+      {!installed() && (
+        <p className="row-note">
+          On a phone, add this page to your home screen, so it opens full screen like an app: in Safari, tap Share,
+          then “Add to Home Screen”; in Chrome, open the menu, then “Add to Home screen”.
+        </p>
+      )}
     </section>
   )
+}
+
+/** Opened from the home screen, where it runs full screen with no browser around it. */
+function installed(): boolean {
+  return window.matchMedia('(display-mode: standalone)').matches
 }
 
 /** A new extra from this cook: put it on right here when its slot is free. */
@@ -716,7 +747,12 @@ function Tonight({
   today: string
 }) {
   const ready = RECIPES.filter(
-    (recipe) => recipe.id !== except.id && recipeState(recipe, logs) !== 'locked' && readyTonight(recipe, shop, today),
+    (recipe) =>
+      recipe.id !== except.id &&
+      recipeState(recipe, logs) !== 'locked' &&
+      readyTonight(recipe, shop, today) &&
+      // Dinner was this an hour ago: not tonight again.
+      !logs.some((log) => log.recipeId === recipe.id && log.cookedOn === today),
   )
     .toSorted((a, b) => a.content.totalMinutes - b.content.totalMinutes)
     .slice(0, TONIGHT)

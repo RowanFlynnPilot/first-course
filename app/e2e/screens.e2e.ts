@@ -393,6 +393,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('error', async ({ page, kitchen }) => {
   kitchen.expectErrorScreen()
-  await kitchen.open('#/cook/grilled-cheese/0')
+  // An address that is no screen: a locked recipe's cook mode draws the locked page now, not this.
+  await kitchen.open('#/nowhere')
   await shoot(page, 'error')
 })

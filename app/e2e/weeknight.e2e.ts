@@ -17,10 +17,42 @@ test.describe('tonight', () => {
     await kitchen.open('./', { ...FRESH, pantry: everything('soft-scrambled-eggs') })
     const tray = page.locator('.tray')
     await expect(tray.getByRole('heading', { name: 'Cook this next: Soft scrambled eggs on toast' })).toBeVisible()
-    // Ten minutes from six.
-    await expect(tray.locator('.tray-body')).toContainText('10 minutes: start now and eat around 6:10 PM.')
+    // Fifteen minutes from six.
+    await expect(tray.locator('.tray-body')).toContainText('15 minutes: start now and eat around 6:15 PM.')
     await expect(tray.locator('.actions > :not(.busy)').first()).toHaveText('Start cooking')
     await expect(tray.getByRole('button', { name: 'Add to this week' })).toHaveCount(0)
+    // Dinner needs no plan and no shop, so "Where to start" drops those: what is unchecked, then the cooking.
+    const start = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Where to start' }) })
+    await expect(start.getByRole('listitem')).toHaveText([
+      'Check off the kit you already own',
+      'Cook soft scrambled eggs on toast, then log how it went',
+    ])
+    await expect(start.getByRole('link', { name: /^Cook soft scrambled eggs/ })).toHaveAttribute('href', '#/cook/soft-scrambled-eggs/0')
+    await expect(start.getByText(/add this page to your home screen/)).toBeVisible()
+  })
+
+  test('with the kit and pantry checked off and dinner ready, where to start steps aside for the card', async ({ page, kitchen }) => {
+    await page.clock.install({ time: SIX_PM })
+    await kitchen.open('./', { ...FRESH, kit: ['fork'], pantry: everything('soft-scrambled-eggs') })
+    const start = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Where to start' }) })
+    await expect(start.getByText('You are set up. Cook tonight’s dish, then log how it went.')).toBeVisible()
+    await expect(start.getByRole('listitem')).toHaveCount(0)
+  })
+
+  test('what was cooked today is not offered again tonight', async ({ page, kitchen }) => {
+    await page.clock.install({ time: SIX_PM })
+    await kitchen.open('./', {
+      logs: [
+        { recipe: 'chopped-salad', rating: 2 },
+        { recipe: 'soft-scrambled-eggs', rating: 2, cookedOn: '2026-10-09' },
+      ],
+      plan: ['sheet-pan-sausage'],
+      shopped: ['sheet-pan-sausage'],
+      shoppedOn: { 'sheet-pan-sausage': '2026-10-09' },
+      pantry: everything('soft-scrambled-eggs'),
+    })
+    await expect(page.getByRole('heading', { name: 'Groceries bought: Sheet-pan sausage and vegetables' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Also ready tonight, with what you have' })).toHaveCount(0)
   })
 
   test('other dinners that need no shop are listed under the suggestion, quickest first', async ({ page, kitchen }) => {
@@ -34,7 +66,7 @@ test.describe('tonight', () => {
     })
     await expect(page.getByRole('heading', { name: 'Groceries bought: Sheet-pan sausage and vegetables' })).toBeVisible()
     const tonight = page.getByRole('region', { name: 'Also ready tonight, with what you have' })
-    await expect(tonight.getByRole('link')).toHaveText(['Soft scrambled eggs on toast10 minutes: eat around 6:10 PM'])
+    await expect(tonight.getByRole('link')).toHaveText(['Soft scrambled eggs on toast15 minutes: eat around 6:15 PM'])
   })
 
   test('step 0 says when dinner would be ready, and lists the steps to read first', async ({ page, kitchen }) => {
@@ -171,11 +203,11 @@ test.describe('a simmer that needs stirring', () => {
 
     await page.clock.fastForward('05:01')
     const stir = page.locator('.timer-chip-stir')
-    await expect(stir).toHaveText('Sauce: stir it now')
+    await expect(stir).toHaveText('Sauce: stir it, then tap here')
     await expect.poll(beeps).toBe(1)
     // Said in words too, for a screen reader: the beep carries none.
     await expect(page.getByText('Sauce: stir it now.', { exact: true })).toBeAttached()
-    await page.getByRole('button', { name: 'Stirred: Sauce' }).click()
+    await stir.click()
     await expect(stir).toHaveCount(0)
     // The reminder went with its button: focus is on the way forward.
     await expect(page.getByRole('link', { name: 'Next step' })).toBeFocused()
@@ -200,7 +232,7 @@ test.describe('a simmer whose phone was locked right after Start', () => {
     await page.clock.pauseAt(SIX_PM.getTime() + 60_000)
     await page.getByRole('button', { name: 'Start 20:00 timer' }).click()
     await page.clock.fastForward('05:01')
-    await expect(page.getByRole('button', { name: 'Stirred: Sauce' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sauce: stir it, then tap here' })).toBeVisible()
   })
 })
 
@@ -232,8 +264,10 @@ test.describe('bought meat', () => {
     await page.clock.install({ time: SUNDAY })
     await kitchen.open('#/shop', { logs: OPEN, plan: [thighs.id], checks: everything(thighs.id) })
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toContainText(
-      'Seared chicken thighs with roasted broccoli: cook it by Tuesday, or freeze the meat tonight and thaw it in the fridge the night before you cook.',
+    // The line with a deadline comes first, before what went into the pantry and the kit.
+    await expect(page.locator('.shop-done')).toHaveText(
+      /^Done shopping\.\s+Seared chicken thighs with roasted broccoli: cook it by Tuesday, or freeze the meat tonight and thaw it in the fridge the night before you cook\./,
+      { useInnerText: true },
     )
     expect(kitchen.backend.table('plan_items')).toMatchObject([{ recipe_id: thighs.id, shopped: true, shopped_on: '2026-10-04' }])
     await expect(page.locator('.plan-row').filter({ hasText: 'Seared chicken thighs' })).toContainText('Groceries bought. Cook it by Tuesday')
@@ -323,7 +357,7 @@ test.describe('bought meat', () => {
     // The smoked sausage keeps two weeks: it leads, ahead of the thighs past their day, which are not offered tonight.
     await expect(page.getByRole('heading', { name: 'Groceries bought: Sheet-pan sausage and vegetables' })).toBeVisible()
     const tonight = page.getByRole('region', { name: 'Also ready tonight, with what you have' })
-    await expect(tonight.getByRole('link')).toHaveText(['Soft scrambled eggs on toast10 minutes: eat around 5:10 PM'])
+    await expect(tonight.getByRole('link')).toHaveText(['Soft scrambled eggs on toast15 minutes: eat around 5:15 PM'])
   })
 
   test('groceries bought over a week ago are asked about before cooking leads', async ({ page, kitchen }) => {

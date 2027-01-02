@@ -40,8 +40,15 @@ function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
   }
 }
 
-/** The files of public/ the app shell keeps: the fonts, the icons and the manifest, not the licenses beside the fonts. */
-const SHELL_PUBLIC = /\.(woff2|png|svg|webmanifest)$/
+/**
+ * The files of public/ the app shell keeps: the fonts, the page's icon and the manifest. Not the licenses
+ * beside the fonts, and not the PNG icons, which the phone reads once, as the app is added to the home
+ * screen, and the page never asks for.
+ */
+const SHELL_PUBLIC = /\.(woff2|svg|webmanifest)$/
+
+/** The chunks the build is split into (`codeSplitting` below), besides the app's own code. */
+const CHUNKS = ['supabase', 'curriculum', 'react']
 
 /**
  * The service worker (src/sw/worker.ts), built into sw.js beside the page,
@@ -79,6 +86,11 @@ function appShell(): Plugin {
       const built = Object.keys(bundle)
         .filter((name) => name !== 'sw.js' && name !== 'index.html')
         .toSorted()
+      // The split is one option of the bundler's: renamed in an update, the build would pass and ship one file,
+      // and every deploy would cost a phone the libraries again.
+      for (const chunk of CHUNKS) {
+        if (!built.some((name) => name.startsWith(`assets/${chunk}-`))) throw new Error(`The build has no ${chunk} chunk: its code was not split off`)
+      }
       const kept = publicFiles(publicDir)
       const hash = createHash('sha256').update(page.source)
       for (const name of built) hash.update(`\0${name}`)
@@ -113,7 +125,8 @@ export default defineConfig(({ mode }) => ({
           groups: [
             { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
             // The recipes change often while they are revised from real cooks, the code less often: apart, a
-            // recipe edit does not re-download the code, nor a code change the recipes.
+            // code change does not re-download the recipes. A recipe edit still renames the app's own chunk,
+            // which imports this one by its hashed name, but never React or Supabase.
             { name: 'curriculum', test: /src[\\/]curriculum[\\/]/ },
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
           ],

@@ -2,6 +2,7 @@
 // check after each test that nothing went wrong quietly.
 
 import { test as base, expect, type Page } from '@playwright/test'
+import { DOUBLE_TAP_MS } from '../src/lib/cooking'
 import { EMAIL, FakeSupabase, SUPABASE_URL, type Seed } from './fakeSupabase'
 
 export { expect }
@@ -14,6 +15,9 @@ export interface Kitchen {
   /** This test ends on the error screen, which React also logs to the console. */
   expectErrorScreen(): void
 }
+
+/** When a test's page opens, unless the test installs a clock of its own: a Thursday evening, Central time. */
+export const SEEDED_EVENING = new Date('2026-10-15T18:00:00-05:00')
 
 export const test = base.extend<{ kitchen: Kitchen }>({
   // Playwright calls the second argument `use`; named `provide` here so lint does not take it for a React hook.
@@ -39,6 +43,9 @@ export const test = base.extend<{ kitchen: Kitchen }>({
       }
     })
     await page.route(`${SUPABASE_URL}/**`, (route) => backend.handle(route))
+    // Every test runs on an evening two weeks after the seeds' cooks (October 1, 2026), unless it sets its
+    // own: on the wall clock the cooks would be months old, and every seeded menu the "Welcome back" one.
+    await page.clock.install({ time: SEEDED_EVENING })
 
     await provide({
       backend,
@@ -72,6 +79,11 @@ export const SALAD_DONE: Seed = { logs: [{ recipe: 'chopped-salad', rating: 2 }]
 
 // ── Steps a cook takes ──
 
+/** A tap on "Finish and log it" right after "Next step" is taken for a double tap and ignored: wait as a reader would. */
+export async function readTheLastStep(page: Page) {
+  await page.waitForTimeout(DOUBLE_TAP_MS + 50)
+}
+
 /** From step 0 of cook mode to the log form, one step at a time. Returns the number of steps. */
 export async function cookThrough(page: Page): Promise<number> {
   await page.getByRole('link', { name: 'Everything is out' }).click()
@@ -84,6 +96,7 @@ export async function cookThrough(page: Page): Promise<number> {
     await page.getByRole('link', { name: 'Next step' }).click()
   }
   await expect(count).toHaveText(new RegExp(`^Step ${last} of ${last}\\.`))
+  await readTheLastStep(page)
   await page.getByRole('link', { name: 'Finish and log it' }).click()
   await expect(page.getByRole('heading', { name: 'How did it go?' })).toBeVisible()
   return last
@@ -95,7 +108,6 @@ export async function rateAndSave(page: Page, rating: 'Rough' | 'Decent' | 'Nail
   await page.getByRole('button', { name: 'Save this cook' }).click()
 }
 
-/** The lines of the after-cook notice on the menu. */
 /** The phone is put away for some minutes, then looked at again. Needs page.clock installed. */
 export async function awayFor(page: Page, minutes: number) {
   const show = (state: 'hidden' | 'visible') =>

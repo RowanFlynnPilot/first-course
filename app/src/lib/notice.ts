@@ -20,6 +20,8 @@ export interface CookNotice {
   readonly rating: Rating
   /** What the cooking did, in sentences: the notice leads with these. */
   readonly cooking: readonly string[]
+  /** This cook mastered a recipe that has a "Make it yours": the notice links to its page. */
+  readonly yours: boolean
   /** XP this cook earned: none when it did not beat the recipe's best cooks. */
   readonly xp: number
   /** XP before this cook, so the bar can fill from there. */
@@ -60,10 +62,8 @@ export function cookNotice(
   if (stillUnlearned.length > 0) {
     cooking.push(`Cook it again at Decent or better to learn ${skillList(stillUnlearned)}.`)
   }
-  if (recipeState(recipe, before) !== 'mastered' && recipeState(recipe, after) === 'mastered') {
-    cooking.push(`${recipe.title} is mastered.`)
-    if (yoursFor(recipe.id) !== null) cooking.push('Its page now says how to make it yours.')
-  }
+  const mastered = recipeState(recipe, before) !== 'mastered' && recipeState(recipe, after) === 'mastered'
+  if (mastered) cooking.push(`${recipe.title} is mastered.`)
   // What the cook checked off is why the next one goes better: say where the fixes will be.
   const steps = [...new Set(lastTroubles(recipe, [log]).map((trouble) => trouble.step))].toSorted((a, b) => a - b)
   if (steps.length === 1) cooking.push(`Next time, the fix shows on step ${steps[0]}.`)
@@ -91,6 +91,7 @@ export function cookNotice(
     cookedId: recipe.id,
     rating: log.rating,
     cooking,
+    yours: mastered && yoursFor(recipe.id) !== null,
     xp: xpAfter - xpBefore,
     xpBefore,
     levelUp: levelAfter > levelBefore ? levelAfter : null,

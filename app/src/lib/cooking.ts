@@ -10,6 +10,7 @@
 
 import { addDays } from './freshness'
 import { localDateString } from './format'
+import { readKept } from './kept'
 import type { CookLog } from './progress'
 
 /** A cook in progress. */
@@ -44,6 +45,13 @@ const isStep = (value: unknown): value is number => typeof value === 'number' &&
  */
 export const RESUME_FOR_MS = 12 * 60 * 60 * 1000
 
+/**
+ * How soon after "Next step" a tap on "Finish and log it" is taken for the second half of a double tap
+ * and ignored: the two buttons share a place, and the last step, which is often "turn off the burner",
+ * has to be on screen long enough to read.
+ */
+export const DOUBLE_TAP_MS = 500
+
 const prefix = (owner: string) => `first-course:cooking:${owner}:`
 const key = (owner: string, recipeId: string) => `${prefix(owner)}${recipeId}`
 
@@ -68,10 +76,12 @@ function kept(cooking: Cooking, now: number): boolean {
 
 /** The cook of a recipe in progress, or null when there is none or it was left too long ago. */
 export function loadCooking(storage: Storage, owner: string, recipeId: string, now: number): Cooking | null {
-  const stored = storage.getItem(key(owner, recipeId))
-  if (stored === null) return null
-  const cooking = parsed(stored, recipeId)
-  return kept(cooking, now) ? cooking : null
+  const cooking = readKept(storage, key(owner, recipeId), (stored) => parsed(stored, recipeId))
+  if (cooking === null) return null
+  if (kept(cooking, now)) return cooking
+  // Left too long ago: it goes, or one would stay on the phone for every recipe ever started.
+  storage.removeItem(key(owner, recipeId))
+  return null
 }
 
 /**

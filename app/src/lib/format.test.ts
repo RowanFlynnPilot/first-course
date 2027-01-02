@@ -8,6 +8,7 @@ import {
   inSentence,
   packagesOf,
   MAX_PRICE_CENTS,
+  MENU_PRICE_WORDS,
   parseCents,
   readyAt,
 } from './format'
@@ -77,7 +78,12 @@ describe('format', () => {
     expect(parseCents('3.5')).toBe(350)
     expect(parseCents('.99')).toBe(99)
     expect(parseCents('$.5')).toBe(50)
-    for (const typed of ['', '0', '0.00', 'three', '3.499', '-2', '$']) expect(() => parseCents(typed), typed).toThrow('like 3.49')
+    expect(parseCents('12.')).toBe(1200)
+    for (const typed of ['', '0', '0.00', 'three', '3.499', '-2', '$', '.', '3,49']) expect(() => parseCents(typed), typed).toThrow('like 3.49')
+    // A dish's menu price is asked for in its own words, not a package's.
+    expect(() => parseCents('', MENU_PRICE_WORDS)).toThrow('Enter the menu price of one serving, like 12.50.')
+    expect(() => parseCents('1000.01', MENU_PRICE_WORDS)).toThrow('That is more than $1,000. Enter the menu price of one serving, like 12.50.')
+    expect(() => parseCents('1000.01')).toThrow('That is more than $1,000. Enter the price of one package, like 3.49.')
   })
 
   it('refuses a price over $1,000 in plain words, as the database would', () => {

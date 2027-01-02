@@ -70,5 +70,8 @@ describe('cook-mode timers', () => {
     const storage = memoryStorage()
     storage.setItem(`first-course:timers:${COOK}:sheet-pan-sausage`, JSON.stringify({ Potatoes: { endsAt: 'soon' } }))
     expect(() => loadTimers(storage, COOK, 'sheet-pan-sausage')).toThrow('malformed')
+    // Forgotten as it is refused: every load reads an account's timers, and would stop at this one each time.
+    expect(storage.length).toBe(0)
+    expect(loadTimers(storage, COOK, 'sheet-pan-sausage')).toEqual({})
   })
 })

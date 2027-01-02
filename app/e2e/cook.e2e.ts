@@ -4,6 +4,7 @@ import {
   expect,
   FRESH,
   menuRow,
+  readTheLastStep,
   noticeDish,
   noticeFigures,
   noticeLines,
@@ -96,6 +97,26 @@ test.describe('cooking and logging', () => {
     expect(kitchen.backend.table('cook_logs')).toHaveLength(1)
   })
 
+  test('a double tap on Next step cannot skip the last step, and the log form has a way back to it', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/chopped-salad/7', FRESH)
+    // Two taps in the same place: the second lands where "Finish and log it" has just appeared.
+    await page.getByRole('link', { name: 'Next step' }).click()
+    await page.getByRole('link', { name: 'Finish and log it' }).click()
+    await expect(page.getByText('Step 8 of 8')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'How did it go?' })).toHaveCount(0)
+    // Read, then tapped: on to the form, which keeps the way back to the step.
+    await readTheLastStep(page)
+    await page.getByRole('link', { name: 'Finish and log it' }).click()
+    await expect(page.getByRole('heading', { name: 'How did it go?' })).toBeVisible()
+    await page.getByRole('link', { name: 'Back to step 8' }).click()
+    await expect(page.getByText('Step 8 of 8')).toBeVisible()
+    // Logged from the recipe page, with no cook mode behind it, there is no step to go back to.
+    await page.getByRole('link', { name: 'Leave cook mode' }).click()
+    await page.getByRole('link', { name: 'Log a cook' }).click()
+    await expect(page.getByRole('heading', { name: 'How did it go?' })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^Back to step/ })).toHaveCount(0)
+  })
+
   test('the notice goes once you leave the menu', async ({ page, kitchen }) => {
     await kitchen.open('#/cook/chopped-salad/log', FRESH)
     await rateAndSave(page, 'Decent')
@@ -112,7 +133,7 @@ test.describe('cooking and logging', () => {
     await expect(noticeDish(page)).toHaveText('Soft scrambled eggs on toast: Rough')
     await expect(noticeLines(page)).toHaveText([
       'Cook it again at Decent or better to learn heat control.',
-      'You cooked with 7 things not checked off in your kit. Add them to your kit',
+      'You cooked with 8 things not checked off in your kit. Add them to your kit',
     ])
     await expect(noticeFigures(page)).toHaveText(['+10', '$17.12'])
     // The menu row says what a Decent cook would do.

@@ -13,14 +13,18 @@
 // turn the ring's sound on (Start timer, the first tap after a reload) wake
 // the voice too (components/useCookTimers.ts).
 
+import { readKept } from './kept'
+
 const key = (owner: string) => `first-course:read-aloud:${owner}`
 
 /** Whether this cook asked this phone to read cook mode aloud. */
 export function readAloudOn(storage: Storage, owner: string): boolean {
-  const stored = storage.getItem(key(owner))
-  if (stored === null) return false
-  if (stored !== 'on') throw new Error(`The read-aloud setting saved on this phone is not on or off: ${stored}`)
-  return true
+  return (
+    readKept(storage, key(owner), (stored) => {
+      if (stored !== 'on') throw new Error(`The read-aloud setting saved on this phone is not on or off: ${stored}`)
+      return true
+    }) ?? false
+  )
 }
 
 export function setReadAloud(storage: Storage, owner: string, on: boolean) {

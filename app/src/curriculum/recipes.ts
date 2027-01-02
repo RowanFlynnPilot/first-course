@@ -38,8 +38,8 @@ export const RECIPES: readonly Recipe[] = [
       ],
       steps: [
         {
-          text: 'Put a damp paper towel under your cutting board so it cannot slide.',
-          why: 'A board that moves is how people get cut. Every cook does this first.',
+          text: 'Rinse the tomatoes, the cucumber, and the lemon under cold running water, rubbing them with your hands, and dry them with a paper towel. Put a second, damp paper towel under your cutting board so it cannot slide.',
+          why: 'Rinsing takes off what the skin picked up on its way to you; the knife would carry it inside. A board that moves is how people get cut. Every cook does this first.',
           timer: null,
         },
         {
@@ -48,7 +48,7 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Halve the cucumber lengthwise, lay the flat sides down, and slice into half-moons about as thick as a pencil.',
+          text: 'Cut the two ends off the cucumber. Halve it lengthwise, lay the flat sides down, and slice into half-moons about as thick as a pencil.',
           why: 'Flat side down means nothing rolls. Always make a flat side first.',
           timer: null,
         },
@@ -63,12 +63,12 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Cut the lemon in half and squeeze both halves into the small bowl through your fingers, which catch the seeds. In the large bowl, whisk 2 tablespoons of the juice with the salt and pepper using the fork, then whisk in the olive oil. Keep the rest of the juice.',
+          text: 'Cut the lemon in half and squeeze both halves into the small bowl through your fingers, which catch the seeds. In the large bowl, whisk 2 tablespoons of the juice with the salt and pepper using the fork, then whisk in the olive oil. Keep the rest of the juice. If the lemon gives less than 2 tablespoons, use what there is.',
           why: 'Salt dissolves in lemon juice but not in oil, so it goes in first.',
           timer: null,
         },
         {
-          text: 'Add the vegetables and feta and toss. Now eat a piece.',
+          text: 'Add the vegetables and feta and toss with the fork until everything is coated. Now eat a piece.',
           why: null,
           timer: null,
         },
@@ -109,9 +109,9 @@ export const RECIPES: readonly Recipe[] = [
     requires: [],
     content: {
       servings: 1,
-      activeMinutes: 10,
-      totalMinutes: 10,
-      equipment: ['small-nonstick-skillet', 'silicone-spatula', 'oven-mitts', 'small-bowl', 'fork', 'toaster', 'measuring-spoons'],
+      activeMinutes: 15,
+      totalMinutes: 15,
+      equipment: ['small-nonstick-skillet', 'silicone-spatula', 'oven-mitts', 'small-bowl', 'fork', 'toaster', 'butter-knife', 'measuring-spoons'],
       ingredients: [
         { ingredientId: 'eggs', qty: 3, prep: null },
         { ingredientId: 'butter', qty: 1.5, prep: '1 for the pan, ½ for the toast' },
@@ -121,12 +121,12 @@ export const RECIPES: readonly Recipe[] = [
       ],
       steps: [
         {
-          text: 'Crack the eggs into the bowl, add the salt, and beat with the fork until no streaks of white remain.',
+          text: 'Crack the eggs into the bowl, add the salt, and beat with the fork until no streaks of white remain. Wash your hands: raw egg is on them.',
           why: null,
           timer: null,
         },
         {
-          text: 'Start the toast. Keep the rest of the loaf in the freezer; slices toast straight from frozen.',
+          text: 'The butter stick’s wrapper is marked in tablespoons. With the butter knife, take 1 tablespoon for the pan and a piece half that size for the toast, and leave the small piece on the counter to soften. Put the bread in the toaster, but do not push it down yet. Keep the rest of the loaf in the freezer; slices toast straight from frozen.',
           why: null,
           timer: null,
         },
@@ -136,17 +136,17 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Pour in the eggs. Stir slowly and constantly with the spatula, scraping the bottom and sides, as soft curds form. This takes about 3 minutes.',
+          text: 'Push the toaster down, then pour in the eggs. Stir slowly and constantly with the spatula, scraping the bottom and sides, as soft curds form. This takes 3 to 5 minutes.',
           why: 'If curds form faster than you can stir, lift the pan off the heat, oven mitt still on, and keep stirring. Moving the pan is how you turn the heat down instantly.',
           timer: null,
         },
         {
-          text: 'Turn off the burner and, with the oven mitt, take the pan off it while the eggs still look slightly wet and glossy.',
-          why: 'Eggs keep cooking from their own heat. If they look done in the pan, they will be overdone on the plate.',
+          text: 'When no liquid egg is left but the curds still look wet and glossy, turn off the burner and, with the oven mitt, take the pan off it.',
+          why: 'Eggs keep cooking from their own heat. If they look done in the pan, they will be overdone on the plate. Soft curds with no liquid egg left are cooked. For a child under 5, an adult of 65 or more, or anyone pregnant or with a weak immune system, keep stirring over the heat until the eggs are firm and nothing looks wet.',
           timer: null,
         },
         {
-          text: 'Butter the toast with the remaining butter, pile the eggs on top, and finish with the pepper.',
+          text: 'Spread the remaining butter on the toast with the butter knife, pile the eggs on top, and finish with the pepper.',
           why: 'Nonstick wears out under high heat and metal tools: keep it at medium-high or below, and use the silicone spatula.',
           timer: null,
         },
@@ -192,6 +192,7 @@ export const RECIPES: readonly Recipe[] = [
         'colander',
         'oven-mitts',
         'grater',
+        'small-bowl',
         'measuring-spoons',
         'chefs-knife',
         'cutting-board',
@@ -207,12 +208,12 @@ export const RECIPES: readonly Recipe[] = [
       ],
       steps: [
         {
-          text: 'Before any heat, peel the garlic. Pull 6 cloves off the head. Lay one on the board under the flat of the knife and press gently with the heel of your hand, just until the skin cracks; a crushed clove will not slice thin. Peel it off and cut away the hard tip at the root end. Do the rest the same way.',
+          text: 'Before any heat, peel the garlic. Pull 6 cloves off the head. Lay one on the board, lay the flat of the knife on it with the sharp edge pointing away from you, and press gently with the heel of your hand, just until the skin cracks; a crushed clove will not slice thin. Peel it and cut away the hard tip at the root end. Do the rest the same way.',
           why: 'Pressing cracks the papery skin, so it slips off. Keep the rest of the head somewhere cool and dry, not in the fridge.',
           timer: null,
         },
         {
-          text: 'Slice each clove thin, flat side down. Pick the leaves off half the parsley and chop them. Grate the parmesan on the fine side of the grater. Measure the oil and pepper flakes. Set it all next to the stove.',
+          text: 'Slice each clove thin, flat side down. Rinse half the parsley, shake it dry, pick off the leaves, and chop them. Grate 1 ounce of parmesan, a fifth of a new 5-ounce wedge, on the fine side of the grater. Measure the oil into the cold skillet and the pepper flakes into a small bowl. Set it all next to the stove.',
           why: 'This is mise en place: read the steps through, then cut and measure everything before the heat goes on. Once the garlic is in the pan there is no time to chop anything.',
           timer: null,
         },
@@ -222,27 +223,27 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Add the spaghetti and stir for the first 30 seconds so it does not stick. Cook it 2 minutes less than the box says. The timer is set for a 10-minute box.',
+          text: 'Add 8 ounces of spaghetti, half of a full 16-ounce box, and leave the lid off from here: a covered pot of pasta boils over. As the ends in the water soften, push the rest under with the tongs, then stir for 30 seconds so it does not stick. Cook it 2 minutes less than the box says. The timer is set for a 10-minute box.',
           why: 'The pasta finishes cooking in the skillet, where it soaks up sauce instead of water. At the timer, lift out a strand with the tongs, let it cool a moment, and bite it: it should bend, with a thin white thread in the middle.',
-          timer: { seconds: 480, label: 'Pasta', done: 'Bite a strand, then fill the mug with pasta water and drain the spaghetti.' },
+          timer: { seconds: 480, label: 'Pasta', done: 'Bite a strand. Then turn off the burner, fill the mug with pasta water, and drain.' },
         },
         {
-          text: 'While the pasta boils, put the oil and garlic in the cold skillet and turn the heat to medium-low. Stir now and then until the garlic is pale gold, 3 to 5 minutes.',
-          why: 'Starting cold lets the garlic flavor the oil slowly. Brown garlic is bitter. If it goes dark, wipe out the pan and redo this step. It is 50 cents of garlic.',
+          text: 'While the pasta boils, add the garlic to the oil in the cold skillet and turn the heat to medium-low. Stir now and then with the tongs until the garlic is pale gold, 3 to 5 minutes, or a few more in cast iron.',
+          why: 'Starting cold lets the garlic flavor the oil slowly. Brown garlic is bitter. If it goes dark, wipe out the pan and redo this step. It is 50 cents of garlic. If the pasta timer rings before the garlic is gold, turn off the burner under the skillet first, then go to the pot. Finish the garlic once the pasta is drained.',
           timer: null,
         },
         {
-          text: 'Stir in the pepper flakes and turn off the burner.',
-          why: null,
+          text: 'Stir in the pepper flakes and turn off the burner. With an oven mitt on the handle, move the skillet to a cool burner, so the garlic stops cooking.',
+          why: 'A burner stays hot after it is off, and so does the oil. Left where it is, pale gold garlic goes brown while the pasta finishes.',
           timer: null,
         },
         {
-          text: 'Before you drain, dip the mug into the pot and fill it with pasta water. Turn off the burner. Set the colander in the sink and, holding the pot handles with oven mitts, pour the spaghetti into it, tipping the pot away from you so the steam rises away from your face.',
+          text: 'Turn off the burner under the pot and wait for the bubbling to stop. Holding the mug by its handle, dip it into the pot and fill it with pasta water. Set the colander in the sink and, holding the pot handles with oven mitts, pour the spaghetti into it, tipping the pot away from you so the steam rises away from your face.',
           why: 'That cloudy water is full of starch. It is what turns oil into sauce instead of grease.',
           timer: null,
         },
         {
-          text: 'Add the spaghetti and half the mug of pasta water to the skillet. Turn the heat to medium and toss constantly with the tongs until the liquid thickens and clings to the pasta, 1 to 2 minutes. Add a splash more water if it looks dry.',
+          text: 'With the oven mitt, move the skillet back onto its burner. Add the spaghetti and half the mug of pasta water. Turn the heat to medium and toss constantly with the tongs until the liquid thickens and clings to the pasta, 1 to 2 minutes. Add a splash more water if it looks dry.',
           why: null,
           timer: null,
         },
@@ -265,9 +266,9 @@ export const RECIPES: readonly Recipe[] = [
         'The pasta bends, with a little bite left in the middle.',
       ],
       troubles: [
-        { id: 'garlic-burned', sign: 'The garlic went brown and bitter', fix: 'Start the garlic in cold oil on medium-low, stir it, and stop at pale gold. Dark garlic means starting over.', step: 5 },
+        { id: 'garlic-burned', sign: 'The garlic went brown and bitter', fix: 'Start the garlic in cold oil on medium-low. At pale gold, move the pan off the burner with an oven mitt.', step: 5 },
         { id: 'oily-not-saucy', sign: 'It was oily, not saucy', fix: 'Toss hard with the pasta water until the liquid turns cloudy and clings; add another splash if it looks dry.', step: 8 },
-        { id: 'no-pasta-water', sign: 'I drained away all the pasta water', fix: 'Dip the mug into the pot and fill it before the pasta goes anywhere near the colander.', step: 7 },
+        { id: 'no-pasta-water', sign: 'I drained away all the pasta water', fix: 'Fill the mug from the pot, holding it by its handle, before the pasta goes anywhere near the colander.', step: 7 },
         { id: 'pasta-mushy', sign: 'The pasta was soft and mushy', fix: 'Cook it 2 minutes less than the box says, and bite a strand at the timer: a thin white thread should show inside.', step: 4 },
         { id: 'bland', sign: 'The pasta tasted bland', fix: 'Add the full 2 tablespoons of salt once the water is at a rolling boil. It should taste like mild seawater.', step: 3 },
       ],
@@ -285,7 +286,7 @@ export const RECIPES: readonly Recipe[] = [
       servings: 1,
       activeMinutes: 10,
       totalMinutes: 35,
-      equipment: ['small-nonstick-skillet', 'skillet-lid', 'spatula', 'butter-knife', 'chefs-knife', 'cutting-board', 'plastic-wrap'],
+      equipment: ['small-nonstick-skillet', 'skillet-lid', 'spatula', 'oven-mitts', 'butter-knife', 'chefs-knife', 'cutting-board', 'plastic-wrap'],
       ingredients: [
         { ingredientId: 'sandwich-bread', qty: 2, prep: null },
         { ingredientId: 'butter', qty: 1, prep: 'softened' },
@@ -313,9 +314,9 @@ export const RECIPES: readonly Recipe[] = [
           timer: { seconds: 360, label: 'First side', done: 'Lift a corner. Once the bottom is deep golden brown, flip it.' },
         },
         {
-          text: 'Flip. Cover the skillet and cook until the second side is golden and the cheese is fully melted. When the timer ends, turn off the burner.',
-          why: 'The lid traps heat so the cheese melts from above.',
-          timer: { seconds: 180, label: 'Second side', done: 'Turn off the burner and move the sandwich to the cutting board.' },
+          text: 'Flip: slide the spatula all the way under the sandwich, lift it just clear of the pan, and turn it over in one quick motion. Cover the skillet and cook until the second side is golden and the cheese is fully melted. When the timer ends, turn off the burner and lift the lid off with an oven mitt, tilting it away from you.',
+          why: 'The lid traps heat so the cheese melts from above. It comes off hot, with steam under it, which is what the mitt and the tilt are for.',
+          timer: { seconds: 180, label: 'Second side', done: 'Turn off the burner, lift the lid with an oven mitt, and move the sandwich to the board.' },
         },
         {
           text: 'Rest the sandwich on the cutting board, then cut it in half.',
@@ -384,28 +385,33 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Put the rice and 1¼ cups of water in the saucepan. Bring to a boil over high heat.',
+          text: 'Put the rice and 1¼ cups of water in the saucepan. Bring to a boil over high heat, lid off: bubbles breaking all across the surface. It takes only 2 or 3 minutes, so stay with it.',
           why: 'Jasmine rice takes 1¼ cups of water to each cup of rice; every rice recipe here uses that ratio.',
           timer: null,
         },
         {
           text: 'As soon as it boils, stir once, put the lid on, and turn the heat to its lowest setting, then start the timer. Do not lift the lid.',
-          why: 'Rice cooks in steam. Every peek lets the steam out.',
+          why: 'Rice cooks in steam. Every peek lets the steam out. If foam pushes out under the lid in the first minute, lift the pot off the burner for 10 seconds with an oven mitt on its handle, lid still on. An electric burner takes a minute to cool down.',
           timer: { seconds: 900, label: 'Rice', done: 'Turn off its burner, leave the lid on, and start the rest timer.' },
         },
         {
-          text: 'Turn off the burner and leave the lid on. While the rice rests, slice the scallions.',
+          text: 'Turn off the burner and leave the lid on. While the rice rests, rinse the scallions, cut off the hairy root ends and any wilted tips, and slice the rest, both the white and the green, into thin rings.',
           why: 'The rest lets moisture even out, so the bottom is not wet and the top is not dry.',
-          timer: { seconds: 600, label: 'Rice rest', done: 'Fry the eggs, then fluff the rice with the fork.' },
+          timer: { seconds: 600, label: 'Rice rest', done: 'Fluff the rice with the fork, put the lid back on, then fry the eggs.' },
         },
         {
-          text: 'Turn on the stove fan. Heat the neutral oil in the skillet over medium-high until it shimmers. Crack each egg into the small bowl, then tip it into the pan, low and close to the oil. Fry without moving them until the whites are set and the edges are brown and crisp, 2 to 3 minutes. Turn off the burner.',
-          why: 'Shimmering means faint ripples run across the oil: the pan is hot enough to crisp the edges. Smoke means too hot: with an oven mitt on the handle, lift the pan off the burner for a moment. If the smoke alarm goes off anyway, turn the heat down; never leave the pan to deal with it. Tipped in low and close, an egg splashes less. It will spit a little, and that is normal. This is the other end of the dial from scrambled eggs.',
+          text: 'Fluff the rice with the fork and put the lid back on. Turn on the stove fan. Heat the neutral oil in the skillet over medium-high until it shimmers.',
+          why: 'Water left in the bottom of the rice pot? With the lid back on, it soaks in while the eggs fry. Shimmering means faint ripples run across the oil: the pan is hot enough to crisp the edges. Smoke means too hot: with an oven mitt on the handle, lift the pan off the burner for a moment. If the smoke alarm goes off anyway, turn the heat down; never leave the pan to deal with it.',
           timer: null,
         },
         {
-          text: 'Fluff the rice with the fork and divide it between two bowls. Top each with an egg, half the soy sauce, half the sesame oil, and the scallions.',
-          why: 'Water left in the bottom when you fluff it? Put the lid back on for 5 minutes and it soaks in.',
+          text: 'Crack each egg into the small bowl, then tip it into the pan, low and close to the oil. Fry without moving them until the whites are set and the edges are brown and crisp, 2 to 3 minutes. Turn off the burner.',
+          why: 'Tipped in low and close, an egg splashes less. It will spit a little, and that is normal. This is the other end of the dial from scrambled eggs. A runny yolk is not fully cooked: for a child under 5, an adult of 65 or more, or anyone pregnant or with a weak immune system, flip each egg with the spatula and fry it 1 minute more, until the yolk is firm.',
+          timer: null,
+        },
+        {
+          text: 'Divide the rice between two bowls. Top each with an egg, half the soy sauce, half the sesame oil, and the scallions.',
+          why: 'Rice you will not eat now goes in a lidded container, spread out, and into the fridge within an hour. Reheat it once, until it is steaming hot, or use it cold for egg fried rice.',
           timer: null,
         },
       ],
@@ -425,7 +431,7 @@ export const RECIPES: readonly Recipe[] = [
         { id: 'rice-gummy', sign: 'The rice was gummy', fix: 'Rinse the rice, swishing it with your hand, until the water runs mostly clear.', step: 1 },
         { id: 'rice-hard', sign: 'The rice was hard in the middle', fix: 'Leave the lid on through the timer and the rest: every peek lets out the steam that cooks it.', step: 3 },
         { id: 'rice-burned', sign: 'The rice burned on the bottom', fix: 'Turn the heat to its very lowest setting as soon as the lid goes on.', step: 3 },
-        { id: 'white-runny', sign: 'The egg white was still runny on top', fix: 'Fry until the whites are set right up to the yolk. If the edges brown first, turn the heat down to medium.', step: 5 },
+        { id: 'white-runny', sign: 'The egg white was still runny on top', fix: 'Fry until the whites are set right up to the yolk. If the edges brown first, turn the heat down to medium.', step: 6 },
         { id: 'egg-not-crisp', sign: 'The egg had no crispy edges', fix: 'Wait until the oil shimmers before the egg goes in, and leave it alone while it fries.', step: 5 },
       ],
     },
@@ -442,7 +448,7 @@ export const RECIPES: readonly Recipe[] = [
       servings: 3,
       activeMinutes: 35,
       totalMinutes: 70,
-      equipment: ['sheet-pan', 'oven-mitts', 'chefs-knife', 'cutting-board', 'large-bowl', 'spatula', 'fork', 'measuring-spoons'],
+      equipment: ['sheet-pan', 'oven-mitts', 'chefs-knife', 'cutting-board', 'large-bowl', 'spatula', 'fork', 'paper-towels', 'measuring-spoons'],
       ingredients: [
         { ingredientId: 'kielbasa', qty: 1, prep: 'sliced into ½-inch coins' },
         { ingredientId: 'baby-potatoes', qty: 1, prep: 'halved' },
@@ -460,12 +466,12 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Halve the potatoes: set each on its flattest side so it cannot roll, hold it in the claw, and cut down through the middle. Toss them on the sheet pan with 1 tablespoon of the oil and half the salt, then turn each one cut-side down.',
+          text: 'Rinse 1 pound of the potatoes, two-thirds of a full bag, and dry them well with paper towels. Halve them: set each on its flattest side so it cannot roll, hold it in the claw, and cut down through the middle. Toss them on the sheet pan with 1 tablespoon of the oil and half the salt, then turn each one cut-side down.',
           why: 'The cut side touching hot metal is where the best browning happens.',
           timer: null,
         },
         {
-          text: 'Roast the potatoes on their own. Once the oven has fully preheated, put on oven mitts, slide the pan onto the middle rack, and close the door.',
+          text: 'Roast the potatoes on their own. Once the oven has fully preheated (most beep, or a light goes out), put on oven mitts, slide the pan onto the middle rack, and close the door.',
           why: 'Potatoes take the longest, so they get a head start. Staggering is how everything finishes together.',
           timer: { seconds: 900, label: 'Potatoes', done: 'With oven mitts, take the pan out and add the vegetables.' },
         },
@@ -476,11 +482,11 @@ export const RECIPES: readonly Recipe[] = [
         },
         {
           text: 'Cut the top off the onion, halve it through the root, and peel it. Cut each half into 4 wedges through the root, so the layers hold together. Slice the sausage into ½-inch coins. Toss it all in the bowl with the remaining oil, the remaining salt, and the pepper.',
-          why: 'The sausage is already cooked, so it can share the board with the vegetables.',
+          why: 'Check that the package says “fully cooked”. Then the sausage can share the board with the vegetables. If it does not say so, it is raw: do not use it in this recipe.',
           timer: null,
         },
         {
-          text: 'With oven mitts, take the pan out and set it on the stovetop. Add everything to it and spread it out to the edges of the pan, in as close to one layer as it will go. Slide the pan back in and roast for 10 minutes, then go on to the next step to turn everything over.',
+          text: 'With oven mitts, take the pan out, set it on the stovetop, and close the oven door. The pan is as hot as the oven: touch it only with the spatula. Tip the bowl onto it and spread everything out to the edges with the spatula, in as close to one layer as it will go. With oven mitts, slide the pan back in, roast for 10 minutes, then go on to the next step.',
           why: 'Crowded food traps steam and turns soft, so give every piece what room the pan has. A little crowded is fine for one night: it browns a little less. The sausage is already cooked, so you are only browning it. Judging raw meat comes later, with a thermometer.',
           timer: { seconds: 600, label: 'Roasting', done: 'With oven mitts, pull the pan out and turn everything over.' },
         },
@@ -497,7 +503,7 @@ export const RECIPES: readonly Recipe[] = [
       ],
       delivery: { label: 'Sausage and roasted vegetable plate', menuPriceCents: 1500, side: false },
       leftovers: {
-        reheat: 'Spread them on the sheet pan and reheat in a 400°F oven for about 10 minutes, until the potatoes sizzle again. A microwave works, but the potatoes go soft.',
+        reheat: 'Spread them on the sheet pan and reheat in a 400°F oven for about 10 minutes, until the potatoes sizzle again and a sausage coin is steaming hot in the middle. Take the pan out with oven mitts and turn off the oven. A microwave works, but the potatoes go soft.',
       },
       pairing: {
         wine: 'Côtes du Rhône',
@@ -530,8 +536,8 @@ export const RECIPES: readonly Recipe[] = [
     requires: ['boiling-pasta', 'knife-basics'],
     content: {
       servings: 4,
-      activeMinutes: 25,
-      totalMinutes: 50,
+      activeMinutes: 30,
+      totalMinutes: 60,
       equipment: [
         'large-pot',
         'medium-saucepan',
@@ -565,7 +571,7 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Lay each half flat side down and slice it thin from the cut end toward the root, stopping just short of the root so the slices stay joined. Slice across them to make pieces about the size of a pea, and throw the root end away. Slice the garlic thin. Open the can of tomatoes and set it by the stove.',
+          text: 'Lay each half flat side down. With the knife tip pointing at the root, make thin cuts from the root toward the cut end, stopping short of the root so the strips stay joined. Then slice across the strips to make pieces about the size of a pea, and throw the root end away. Slice the garlic thin. Open the can of tomatoes and set it by the stove.',
           why: 'Small pieces melt into the sauce; big ones stay crunchy.',
           timer: null,
         },
@@ -590,17 +596,17 @@ export const RECIPES: readonly Recipe[] = [
           timer: { seconds: 1200, label: 'Sauce', stirEvery: 300, done: 'Check it: the spoon should leave a trail on the bottom. Keep stirring every 5 minutes.' },
         },
         {
-          text: 'While the sauce simmers, fill the large pot with 4 quarts of water, cover it, and bring it to a rolling boil over high heat: big bubbles that keep coming even when you stir. It takes about 15 minutes. Grate the parmesan and stir the sauce while you wait.',
+          text: 'While the sauce simmers, fill the large pot with 4 quarts of water, cover it, and bring it to a rolling boil over high heat: big bubbles that keep coming even when you stir. It takes about 15 minutes. Grate 1 ounce of parmesan, a fifth of a new 5-ounce wedge, and stir the sauce while you wait.',
           why: null,
           timer: null,
         },
         {
           text: 'Add 2 tablespoons of salt to the boiling water, which is the 6 teaspoons left in the list, then the spaghetti. Stir for the first 30 seconds. Cook it 1 minute less than the box says. The timer is set for a 10-minute box. Stir the sauce once while you wait.',
           why: 'The pasta finishes in the sauce for a minute, so it comes out of the water just short of done.',
-          timer: { seconds: 540, label: 'Pasta', done: 'Fill the mug with pasta water, then drain the spaghetti.' },
+          timer: { seconds: 540, label: 'Pasta', done: 'Turn off the burner, fill the mug with pasta water, then drain the spaghetti.' },
         },
         {
-          text: 'Dip the mug into the pot, fill it with pasta water, and turn off the burner. Set the colander in the sink. Holding the pot handles with oven mitts, pour the spaghetti into the colander, tipping the pot away from you.',
+          text: 'Turn off the burner and wait for the bubbling to stop. Holding the mug by its handle, dip it into the pot and fill it with pasta water. Set the colander in the sink. Holding the pot handles with oven mitts, pour the spaghetti into the colander, tipping the pot away from you.',
           why: 'Tipping away sends the steam away from your face. The starchy water in the mug helps the sauce cling to every strand.',
           timer: null,
         },
@@ -648,8 +654,8 @@ export const RECIPES: readonly Recipe[] = [
     requires: ['boiling-pasta', 'mise-en-place'],
     content: {
       servings: 2,
-      activeMinutes: 20,
-      totalMinutes: 30,
+      activeMinutes: 25,
+      totalMinutes: 45,
       equipment: [
         'large-pot',
         'large-skillet',
@@ -677,7 +683,7 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Grate the parmesan as fine as you can. Cut the butter into 4 pieces and put it back in the fridge.',
+          text: 'Grate 1½ ounces of parmesan, a little under a third of a new 5-ounce wedge, as fine as you can. Cut the butter into 4 pieces and put it back in the fridge.',
           why: 'The sauce comes together in two minutes, so everything has to be ready before the heat goes on.',
           timer: null,
         },
@@ -687,7 +693,7 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Add the spaghetti and stir for the first 30 seconds. Cook it 2 minutes less than the box says. The timer is set for a 10-minute box.',
+          text: 'Add 8 ounces of spaghetti, half of a full 16-ounce box, and leave the lid off. As the ends in the water soften, push the rest under with the tongs, then stir for 30 seconds. Cook it 2 minutes less than the box says. The timer is set for a 10-minute box.',
           why: 'It finishes cooking in the skillet, in the sauce.',
           timer: { seconds: 480, label: 'Pasta', done: 'Turn off its burner, fill the mug, and lift the pasta into the skillet.' },
         },
@@ -800,7 +806,7 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'With the tongs, lay 3 thighs in the pan smooth side down (the rounder side, where the skin was), with space between them. They should sizzle loudly.',
+          text: 'With the tongs, lay 3 thighs in the pan smooth side down (the rounder side, where the skin was), lowering each one away from you so any splash goes the other way, with space between them. They should sizzle loudly.',
           why: 'Six thighs will not fit in one pan with room between them, so they cook in two batches. Crowded chicken traps steam and turns gray.',
           timer: null,
         },
@@ -830,13 +836,13 @@ export const RECIPES: readonly Recipe[] = [
           timer: null,
         },
         {
-          text: 'Let the chicken rest under the foil. Meanwhile, put the raw-chicken plate and the salt bowl in hot, soapy water, wipe the counter where the plate sat, wash the thermometer probe, and wash your hands.',
+          text: 'Let the chicken rest under the foil. Meanwhile, put the raw-chicken plate and the salt bowl in hot, soapy water, wipe the counter where the plate sat with a paper towel and hot, soapy water, wash the thermometer probe, and wash your hands.',
           why: 'Resting lets the juices settle back into the meat. Cleaning up now means nothing raw is left out when you sit down to eat.',
           timer: { seconds: 300, label: 'Chicken rest', done: 'Keep the foil on until the broccoli comes out.' },
         },
         {
           text: 'When the broccoli’s timer ends, check it: the edges should be dark brown and crisp and the stems tender. If not, give it 3 more minutes. Take the pan out with oven mitts, set it on a burner that is off, and turn off the oven. Lift off the foil and squeeze the lemon wedges over everything. Taste a piece of each and add a pinch of salt if it needs it.',
-          why: 'Dark edges on broccoli are flavor, not burning. Leftovers go in a lidded container and into the fridge within 2 hours, and keep 4 days.',
+          why: 'Dark edges on broccoli are flavor, not burning. Let the fat in the skillet cool, then wipe it out with paper towels and put them in the trash: never pour fat down the sink, where it hardens and clogs the pipe. Leftovers go in a lidded container and into the fridge within 2 hours, and keep 4 days.',
           timer: null,
         },
       ],
@@ -1674,7 +1680,7 @@ export const RECIPES: readonly Recipe[] = [
           timer: { seconds: 540, label: 'Pasta', done: 'Fill the mug with pasta water, then drain the spaghetti.' },
         },
         {
-          text: 'Fill the mug with pasta water and turn off the burner. Set the colander in the sink. Holding the pot handles with oven mitts, pour the spaghetti into the colander, tipping the pot away from you.',
+          text: 'Turn off the burner and wait for the bubbling to stop. Holding the mug by its handle, dip it into the pot and fill it with pasta water. Set the colander in the sink. Holding the pot handles with oven mitts, pour the spaghetti into the colander, tipping the pot away from you.',
           why: 'Tipping away sends the steam away from your face.',
           timer: null,
         },
@@ -2484,7 +2490,7 @@ export const RECIPES: readonly Recipe[] = [
           timer: { seconds: 480, label: 'Pasta', done: 'Fill the mug with pasta water and start the last-minute timer.' },
         },
         {
-          text: 'Now temper the eggs. Wet a kitchen towel, wring it out, twist it into a ring, and set the egg bowl in it so it cannot spin. When the pasta timer ends, fill the mug with pasta water and start this timer. Whisking the eggs nonstop, pour in about 3 tablespoons of the hot water, a splash at a time.',
+          text: 'Now temper the eggs. Wet a kitchen towel, wring it out, twist it into a ring, and set the egg bowl in it so it cannot spin. When the pasta timer ends, dip the mug into the pot by its handle to fill it with pasta water, and start this timer. Whisking the eggs nonstop, pour in about 3 tablespoons of the hot water, a splash at a time.',
           why: 'Tempering warms the eggs gently, so they can meet hot pasta without scrambling. Cold eggs poured onto hot pasta set into curds before they can become a sauce.',
           timer: { seconds: 60, label: 'Last minute', done: 'Turn off the burner under the pot and warm the skillet on low.' },
         },
@@ -3487,7 +3493,7 @@ export const RECIPES: readonly Recipe[] = [
           timer: { seconds: 360, label: 'Pasta', done: 'Fill the mug with pasta water, then drain the tagliatelle.' },
         },
         {
-          text: 'Fill the mug with pasta water and turn off the burner. Set the colander in the sink. Holding the pot handles with oven mitts, pour the pasta into the colander, tipping the pot away from you.',
+          text: 'Turn off the burner and wait for the bubbling to stop. Holding the mug by its handle, dip it into the pot and fill it with pasta water. Set the colander in the sink. Holding the pot handles with oven mitts, pour the pasta into the colander, tipping the pot away from you.',
           why: 'Tipping away sends the steam away from your face.',
           timer: null,
         },

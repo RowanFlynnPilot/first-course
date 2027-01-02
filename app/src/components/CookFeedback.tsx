@@ -60,4 +60,3 @@ export function TroublePicker({
 
 /** The notes field's words: a plan for next time, which comes back on step 0 as "Last time you wrote". */
 export const NOTES_LABEL = 'One thing to do differently next time'
-export const NOTES_PLACEHOLDER = 'Lift the pan off the heat sooner.'

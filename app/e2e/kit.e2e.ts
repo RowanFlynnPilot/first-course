@@ -66,6 +66,16 @@ test.describe('the kit', () => {
   test('one tap ticks everything a course adds', async ({ page, kitchen }) => {
     await kitchen.open('#/kit', { kit: ['chefs-knife'] })
     const start = page.locator('section').filter({ has: page.getByRole('heading', { name: 'To start' }) })
+    // It asks first: a stray tap would take a course of tools off every list. "No" checks nothing off.
+    const asked: string[] = []
+    page.once('dialog', (dialog) => {
+      asked.push(dialog.message())
+      void dialog.dismiss()
+    })
+    await start.getByRole('button', { name: 'I have all of these' }).click()
+    expect(asked).toEqual([`Check off all ${FIRST_COURSE_KIT.length - 1} as things you own?`])
+    expect(kitchen.backend.table('kit_items')).toHaveLength(1)
+    page.once('dialog', (dialog) => void dialog.accept())
     await start.getByRole('button', { name: 'I have all of these' }).click()
     await expect(start.getByText('You have all of it.')).toBeVisible()
     await expect(start.getByRole('button', { name: 'I have all of these' })).toHaveCount(0)

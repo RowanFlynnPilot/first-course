@@ -7,6 +7,7 @@ import type { TechniqueId } from '../curriculum/techniques'
 import type { Recipe } from '../curriculum/types'
 import { skillList } from '../lib/format'
 import { missingTechniques, pathTo, teacherOf, type CookLog } from '../lib/progress'
+import { RecipePlate } from './Plate'
 import { usePageTitle } from './usePageTitle'
 
 /**
@@ -45,21 +46,32 @@ export function LockedNotice({
   }
   const path = pathTo(recipe, logs)
   return (
-    <p className="notice notice-info">
-      {lead && 'Locked.'}
-      {[...teachers].map(([teacher, skills]) => (
-        <span key={teacher.id}>
-          {' '}
-          Learn {skillList(skills)} from <Link to={`/recipe/${teacher.id}`}>{teacher.title}</Link>.
-        </span>
-      ))}
+    <div className="notice notice-info locked-notice">
+      <p>
+        {lead && 'Locked.'}
+        {[...teachers].map(([teacher, skills]) => (
+          <span key={teacher.id}>
+            {' '}
+            Learn {skillList(skills)} from <Link to={`/recipe/${teacher.id}`}>{teacher.title}</Link>.
+          </span>
+        ))}
+      </p>
       {path.length > teachers.size && (
         <>
-          {' '}
-          The way there, each cooked at Decent or better: <RecipeLinks recipes={path} between=", then " />, then this.
+          <p id="way-there">The way there, each cooked at Decent or better, then this:</p>
+          <ol className="rows way-there" aria-labelledby="way-there">
+            {path.map((step) => (
+              <li key={step.id}>
+                <Link className="unlocked-row" to={`/recipe/${step.id}`}>
+                  <RecipePlate recipe={step} logs={logs} size={36} decorative />
+                  <span className="row-title">{step.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </>
       )}
-    </p>
+    </div>
   )
 }
 

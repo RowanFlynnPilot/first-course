@@ -1,4 +1,4 @@
-import { cookNotice, COUNT_BEEPS, expect, SALAD_DONE, test, timersKey } from './kitchen'
+import { cookNotice, COUNT_BEEPS, expect, readTheLastStep, SALAD_DONE, test, timersKey } from './kitchen'
 
 // Counts oscillator starts, so a test can hear the chime. Each chime is three beeps.
 
@@ -177,6 +177,7 @@ test.describe('timers in cook mode', () => {
       asked.push(dialog.message())
       void dialog.accept()
     })
+    await readTheLastStep(page)
     await page.getByRole('link', { name: 'Finish and log it' }).click()
     expect(asked).toEqual(['A timer is still running. Stop it and log the cook?'])
     await page.getByRole('radio', { name: /^Decent/ }).check()

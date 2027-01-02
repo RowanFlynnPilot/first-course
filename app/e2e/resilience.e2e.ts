@@ -221,6 +221,28 @@ test.describe('weak signal and other devices', () => {
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 
+  test('a check made while a catch-up is out stays, and the catch-up still lands', async ({ page, kitchen }) => {
+    await page.clock.install({ time: EVENING })
+    await kitchen.open('#/shop', { plan: ['chopped-salad'] })
+    await expect(page.getByRole('checkbox', { name: /Kosher salt/ })).toBeVisible()
+    // At home, someone adds the eggs to the week; in the store, the phone comes out of a pocket on weak signal.
+    kitchen.backend.writeElsewhere('plan_items', { recipe_id: 'soft-scrambled-eggs', shopped: false, shopped_on: null })
+    const release = kitchen.backend.holdNext('plan_items', 'GET')
+    await awayFor(page, 11)
+    const lemon = page.getByRole('checkbox', { name: /^Lemon/ })
+    await lemon.click()
+    await expect(lemon).toBeChecked()
+    const reads: string[] = []
+    page.on('request', (request) => {
+      if (isRead('plan_items')(request)) reads.push(request.url())
+    })
+    release()
+    // The plan from home is on the list, the check is still there, and nothing was read a second time for it.
+    await expect(page.getByRole('link', { name: 'Soft scrambled eggs on toast' }).first()).toBeVisible()
+    await expect(lemon).toBeChecked()
+    expect(reads).toEqual([])
+  })
+
   test('a check is on the phone at once, and keeps focus', async ({ page, kitchen }) => {
     await kitchen.open('#/shop', { plan: ['chopped-salad'] })
     const salt = page.getByRole('checkbox', { name: /Kosher salt/ })
@@ -229,10 +251,11 @@ test.describe('weak signal and other devices', () => {
     await expect(salt).toBeFocused()
     page.once('dialog', (dialog) => void dialog.accept())
     await page.getByRole('button', { name: 'Done shopping' }).click()
-    await expect(page.getByText(/^Done shopping\./)).toHaveText(
+    await expect(page.locator('.shop-done')).toHaveText(
       'Done shopping. Into your pantry: kosher salt. Chopped salad with lemon vinaigrette stays on the list for what you did not check off.',
+      { useInnerText: true },
     )
-    await expect(page.getByText(/^Done shopping\./)).toBeFocused()
+    await expect(page.locator('.shop-done')).toBeFocused()
     expect(kitchen.backend.table('pantry_items').map((row) => row.ingredient_id)).toEqual(['kosher-salt'])
   })
 
@@ -249,7 +272,7 @@ test.describe('weak signal and other devices', () => {
     await expect(done).toHaveAttribute('aria-disabled', 'true')
     await done.click({ force: true })
     release()
-    await expect(page.getByText(/^Done shopping\./)).toBeVisible()
+    await expect(page.locator('.shop-done')).toBeVisible()
     expect(asked).toHaveLength(1)
   })
 

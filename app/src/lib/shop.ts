@@ -28,8 +28,11 @@ export interface Shop extends Cart {
   readonly kit: ReadonlySet<EquipmentId>
 }
 
-/** How a screen changes the shop after a write succeeds. */
-export type ShopChange = (change: (shop: Shop) => Shop) => void
+/**
+ * How a screen changes the shop: after a write to Supabase succeeds, or, with `'phone'`, for a change to
+ * the cart, which is kept on this phone and sends nothing (so a load that is out need not be read again).
+ */
+export type ShopChange = (change: (shop: Shop) => Shop, where?: 'phone') => void
 
 /**
  * How a recipe's groceries stand (lib/freshness.ts), or null when they are
@@ -207,21 +210,24 @@ export async function setInPantry(id: IngredientId, have: boolean, onShopChange:
  * the cart's clock (`since`): the day the meat in it was bought.
  */
 export function setChecked(id: IngredientId, checked: boolean, onShopChange: ShopChange) {
-  onShopChange((previous) => ({
-    ...previous,
-    checks: toggled(previous.checks, id, checked),
-    since: checked && !INGREDIENTS[id].staple && previous.since === null ? Date.now() : previous.since,
-  }))
+  onShopChange(
+    (previous) => ({
+      ...previous,
+      checks: toggled(previous.checks, id, checked),
+      since: checked && !INGREDIENTS[id].staple && previous.since === null ? Date.now() : previous.since,
+    }),
+    'phone',
+  )
 }
 
 /** Kit checked off in the list's kit aisle, or not. On this phone until Done shopping puts it in the kit. */
 export function setKitChecked(id: EquipmentId, checked: boolean, onShopChange: ShopChange) {
-  onShopChange((previous) => ({ ...previous, kitChecks: toggled(previous.kitChecks, id, checked) }))
+  onShopChange((previous) => ({ ...previous, kitChecks: toggled(previous.kitChecks, id, checked) }), 'phone')
 }
 
 /** "Clear the cart": every check goes, on this phone, for a shop that never happened. */
 export function clearCart(onShopChange: ShopChange) {
-  onShopChange((previous) => ({ ...previous, checks: new Set(), kitChecks: new Set(), since: null }))
+  onShopChange((previous) => ({ ...previous, checks: new Set(), kitChecks: new Set(), since: null }), 'phone')
 }
 
 /** One piece of equipment in the kit, or not. */

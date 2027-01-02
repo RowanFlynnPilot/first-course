@@ -25,7 +25,7 @@ export const YOURS: Readonly<Record<string, Yours>> = {
       'Trade the 2 tablespoons of lemon juice for red wine vinegar.',
       'In winter, use 2 cups of cherry tomatoes, halved. The big ones taste of little then.',
     ],
-    never: 'Rinse the vegetables under cold running water before you cut them, and never cut them on a board that held raw meat.',
+    never: 'Rinse the vegetables under cold running water before you cut them. A board that held raw meat is washed in hot, soapy water before it holds them.',
   },
   'soft-scrambled-eggs': {
     rule: 'Low heat, constant stirring, and off the burner while they still look wet.',
@@ -34,7 +34,7 @@ export const YOURS: Readonly<Record<string, Yours>> = {
       'Finish with sliced scallions or chopped parsley in place of the pepper.',
       'Fold in a handful of grated cheddar (milk) with the last few stirs.',
     ],
-    never: 'For anyone pregnant, very young, over 65, or ill, cook the eggs until they are firm, with nothing wet left.',
+    never: 'For a child under 5, an adult of 65 or more, or anyone pregnant or with a weak immune system, cook the eggs until they are firm, with nothing wet left.',
   },
   'aglio-e-olio': {
     rule: 'Flavor the oil gently, then let the pasta water turn it into a sauce.',
@@ -43,7 +43,7 @@ export const YOURS: Readonly<Record<string, Yours>> = {
       'Melt 3 anchovy fillets (fish) into the oil with the garlic, and hold back the last pinch of salt.',
       'Add the grated zest of a lemon with the parsley.',
     ],
-    never: 'Make only the garlic oil you will eat tonight. Garlic kept in oil can grow the bacteria that cause botulism, and you cannot see or smell it.',
+    never: 'Never keep garlic in oil at room temperature: it can grow the bacteria that cause botulism, which you cannot see or smell. Leftovers keep 4 days in the fridge.',
   },
   'grilled-cheese': {
     rule: 'Low heat, so the cheese melts before the bread burns.',
@@ -52,12 +52,12 @@ export const YOURS: Readonly<Record<string, Yours>> = {
       'Spread a thin layer of mustard inside, or a little jam with a sharp cheddar.',
       'Spread mayonnaise (egg) on the outside in place of the butter. It browns evenly.',
     ],
-    never: 'Whatever else goes inside is thin and already cooked. The pan warms a filling through; it does not cook raw meat.',
+    never: 'Meat that goes inside is sliced thin and already cooked, such as deli ham. The pan only warms a filling through; it does not cook raw meat.',
   },
   'fried-egg-rice-bowl': {
     rule: 'Something plain, something rich, and something salty in every bite.',
     swaps: [
-      'Trade the sesame oil for chili crisp, and read its label: many hold peanuts or soy.',
+      'Trade the sesame oil for chili crisp, and read its label: many hold peanuts, soy, or sesame.',
       'Add sliced cucumber or grated carrot for crunch.',
       'Finish with a squeeze of lime in place of half the soy sauce.',
     ],
@@ -66,8 +66,8 @@ export const YOURS: Readonly<Record<string, Yours>> = {
   'sheet-pan-sausage': {
     rule: 'What cooks slowly goes in first or gets cut smaller, and nothing is piled up.',
     swaps: [
-      'Trade the potatoes for sweet potatoes, cut into 1-inch chunks.',
-      'Trade the broccoli for cauliflower, in florets of the same size.',
+      'Trade the potatoes for 1 pound of sweet potatoes, scrubbed, in 1½-inch chunks. They darken fast: turn them when the other vegetables go on.',
+      'Trade the broccoli for half a head of cauliflower, in florets of the same size. A whole head crowds the pan.',
       'Toss the vegetables with a teaspoon of paprika along with the pepper.',
     ],
     never: 'Buy a sausage whose label says fully cooked. This method only heats it through; a raw one has to reach a safe temperature in the middle.',

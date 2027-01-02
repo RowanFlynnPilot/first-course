@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { NailedItCues, NOTES_LABEL, NOTES_PLACEHOLDER, TroublePicker } from '../components/CookFeedback'
+import { NailedItCues, NOTES_LABEL, TroublePicker } from '../components/CookFeedback'
 import { LockedPage } from '../components/LockedNotice'
 import { RatingPicker } from '../components/RatingPicker'
 import { usePageTitle } from '../components/usePageTitle'
@@ -46,6 +46,9 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
       ? localDateString(new Date(finished.at))
       : today
   })
+  // Finished in cook mode, not logged from the recipe page: the form keeps a way back to the last step.
+  const [fromCookMode] = useState(() => loadCooking(localStorage, userId, recipe.id, Date.now())?.step === 'log')
+  const lastStep = recipe.content.steps.length
   // One id for this cook, however many times Save is tapped, and however often the form is opened
   // again after a save whose answer never came.
   const [cookId] = useState(() => unansweredCook(localStorage, userId, recipe.id, logs) ?? newCookId())
@@ -99,6 +102,8 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
     <main className="page">
       <nav className="back">
         <Link to={`/recipe/${recipe.id}`}>{recipe.title}</Link>
+        {/* Finished in cook mode: the last step, which may say to turn something off, is one tap back. */}
+        {fromCookMode && <Link to={`/cook/${recipe.id}/${lastStep}`}>Back to step {lastStep}</Link>}
       </nav>
       <h1 className="title">How did it go?</h1>
       <form className="form" onSubmit={save}>
@@ -114,7 +119,6 @@ function LogForm({ recipe, onNotice }: LogProps & { recipe: Recipe }) {
             maxLength={NOTES_MAX}
             rows={3}
             value={notes}
-            placeholder={NOTES_PLACEHOLDER}
             onChange={(event) => setNotes(event.target.value)}
           />
         </label>

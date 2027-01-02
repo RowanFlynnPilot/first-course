@@ -64,9 +64,9 @@ export function ShopScreen() {
   const toBuy = notInCart.length + kitNotInCart.length
   const finish = useWrite()
   // What Done shopping did, and whether it bought anything to cook.
-  const [finished, setFinished] = useState<{ text: string; bought: boolean } | null>(null)
+  const [finished, setFinished] = useState<{ due: readonly string[]; putAway: string; bought: boolean } | null>(null)
 
-  const finishedRef = useFocusTarget<HTMLParagraphElement>('shop-done')
+  const finishedRef = useFocusTarget<HTMLDivElement>('shop-done')
   // Where focus goes when a line leaves the list ("Have it"): the next line, or the one before, so the cook keeps their place.
   const order = list.sections.flatMap((section) => section.lines.map((line) => line.ingredientId))
   function neighborOf(id: IngredientId): string {
@@ -114,15 +114,21 @@ export function ShopScreen() {
     await finish.run(() =>
       focusAfter('shop-done', async () => {
         const { staples, kit, bought, boughtOn, stillToShop } = await doneShopping(shop, today, onShopChange)
-        const pantry = staples.length === 0 ? '' : ` Into your pantry: ${listOf(staples.map((id) => inSentence(INGREDIENTS[id].name)))}.`
-        const tools = kit.length === 0 ? '' : ` Into your kit: ${listOf(kit.map((id) => inSentence(EQUIPMENT[id].name)))}.`
-        const still = stillToShop.length === 0 ? '' : ` ${staysOnTheList(stillToShop, toShop, 'what you did not check off')}`
+        const pantry = staples.length === 0 ? [] : [`Into your pantry: ${listOf(staples.map((id) => inSentence(INGREDIENTS[id].name)))}.`]
+        // Past a few, the count, as the question before it: twelve names bury what comes after.
+        const tools =
+          kit.length === 0
+            ? []
+            : kit.length <= 3
+              ? [`Into your kit: ${listOf(kit.map((id) => inSentence(EQUIPMENT[id].name)))}.`]
+              : [`Into your kit: ${kit.length} things.`]
+        const still = stillToShop.length === 0 ? [] : [staysOnTheList(stillToShop, toShop, 'what you did not check off')]
         // Raw meat keeps a couple of days from the day it was bought: when to cook each, or the way to buy time.
         const meat = bought.flatMap((id) => {
           const by = cookBy(recipeById(id), boughtOn)
           return by === null
             ? []
-            : [` ${recipeById(id).title}: cook it by ${dayName(by, today)}, or freeze the meat tonight and thaw it in the fridge the night before you cook.`]
+            : [`${recipeById(id).title}: cook it by ${dayName(by, today)}, or freeze the meat tonight and thaw it in the fridge the night before you cook.`]
         })
         // Meat in the cart for a recipe still on the list (the store was out of its broccoli) is bought all the same.
         const stillUses = new Set(stillToShop.flatMap((id) => recipeById(id).content.ingredients.map((line) => line.ingredientId)))
@@ -130,11 +136,12 @@ export function ShopScreen() {
           const ingredient = INGREDIENTS[id]
           if (ingredient.section !== 'meat' || ingredient.fridgeDays > WEEK_DAYS || !stillUses.has(id)) return []
           const by = addDays(boughtOn, ingredient.fridgeDays)
-          return [` The ${inSentence(ingredient.name)} you checked off: cook it by ${dayName(by, today)}, or freeze it tonight.`]
+          return [`The ${inSentence(ingredient.name)} you checked off: cook it by ${dayName(by, today)}, or freeze it tonight.`]
         })
-        const said = `${pantry}${tools}${still}${meat.join('')}${meatWaiting.join('')}`
+        // The only lines with a deadline lead, apart from what went where.
         setFinished({
-          text: `Done shopping.${said === '' ? ' The list is cleared.' : said}`,
+          due: [...meat, ...meatWaiting],
+          putAway: [...pantry, ...tools, ...still].join(' '),
           bought: bought.length > 0,
         })
       }),
@@ -313,15 +320,20 @@ export function ShopScreen() {
       <h1 className="title">This week</h1>
       {/* Not role=status: focus moves here, which reads it, and a status would read it twice. */}
       {finished !== null && (
-        <p className="notice notice-info" ref={finishedRef} tabIndex={-1}>
-          {finished.text}
+        <div className="notice notice-info shop-done" ref={finishedRef} tabIndex={-1}>
+          <p>
+            Done shopping.{finished.due.length === 0 && finished.putAway === '' && ' The list is cleared.'}
+            {finished.due.map((line) => (
+              <strong key={line}> {line}</strong>
+            ))}
+          </p>
+          {finished.putAway !== '' && <p>{finished.putAway}</p>}
           {finished.bought && (
-            <>
-              {' '}
+            <p>
               <Link to="/">Go to the menu to cook</Link>
-            </>
+            </p>
           )}
-        </p>
+        </div>
       )}
       {shopping ? listSection : planSection}
       {shopping && planSection}

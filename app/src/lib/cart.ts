@@ -17,6 +17,7 @@ import { INGREDIENTS, type IngredientId } from '../curriculum/ingredients'
 import { recipeById } from '../curriculum/recipes'
 import { localDateString } from './format'
 import { groceryList, toShopFor } from './grocery'
+import { readKept } from './kept'
 import { hasKit } from './kit'
 import type { Shop } from './shop'
 
@@ -46,15 +47,16 @@ function stringsIn(value: unknown, what: string): string[] {
 }
 
 export function loadCart(storage: Storage, owner: string): Cart {
-  const stored = storage.getItem(key(owner))
-  if (stored === null) return EMPTY_CART
+  const cart = readKept(storage, key(owner), cartIn)
+  // A cart kept before it knew when its groceries were bought (October 9, 2026) cannot date them: it goes.
+  if (cart === 'undated') storage.removeItem(key(owner))
+  return cart === null || cart === 'undated' ? EMPTY_CART : cart
+}
+
+function cartIn(stored: string): Cart | 'undated' {
   const parsed = JSON.parse(stored) as { checks?: unknown; kitChecks?: unknown; checkedFor?: unknown; since?: unknown } | null
   if (parsed === null || typeof parsed !== 'object') throw new Error('The cart saved on this phone is malformed')
-  // A cart kept before it knew when its groceries were bought (October 9, 2026) cannot date them: it goes.
-  if (!('since' in parsed)) {
-    storage.removeItem(key(owner))
-    return EMPTY_CART
-  }
+  if (!('since' in parsed)) return 'undated'
   const { since } = parsed
   if (since !== null && typeof since !== 'number') throw new Error('The cart saved on this phone is malformed')
   return {

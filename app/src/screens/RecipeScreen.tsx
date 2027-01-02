@@ -25,7 +25,7 @@ import {
 } from '../lib/cost'
 import { TRACK_NAMES } from '../lib/extras'
 import { FRIED_RICE, LEFTOVER_DAYS, makesRice } from '../lib/leftovers'
-import { COURSE_NAMES, formatCents, formatCookedOn, formatDuration, formatMinutes, plural } from '../lib/format'
+import { COURSE_NAMES, formatCents, formatCookedOn, formatDuration, formatMinutes, MENU_PRICE_WORDS, plural } from '../lib/format'
 import { goodCooks, lastNote, MASTERED_COOKS, masteryLeft, plannable, ratingLabel, recipeFromRoute, recipeState } from '../lib/progress'
 import { containsLine } from '../lib/allergens'
 import { boughtNote } from '../lib/freshness'
@@ -55,10 +55,7 @@ export function RecipeScreen() {
       <header className="recipe-head">
         <RecipePlate recipe={recipe} logs={logs} size={64} />
         <div>
-          {/* The track is what the extras count: "Cook the basics 5 times." */}
-          <p className="row-note">
-            {COURSE_NAMES[recipe.tier]}. Good cooks count toward the extras for {TRACK_NAMES[recipe.track]}.
-          </p>
+          <p className="row-note">{COURSE_NAMES[recipe.tier]}</p>
           <h1 className="title">{recipe.title}</h1>
         </div>
       </header>
@@ -125,7 +122,9 @@ export function RecipeScreen() {
           <p className="section-note">
             {state === 'mastered'
               ? 'Mastered.'
-              : `${good < MASTERED_COOKS ? `${good} of ${MASTERED_COOKS}` : good} good cooks toward mastery. ${masteryLeft(recipe, logs)}`}
+              : `${good < MASTERED_COOKS ? `${good} of ${MASTERED_COOKS}` : good} good cooks toward mastery. ${masteryLeft(recipe, logs)}`}{' '}
+            {/* The track is what the extras count: "Cook the basics 5 times." */}
+            Good cooks also count toward the chef’s extras for {TRACK_NAMES[recipe.track]}.
           </p>
           <ul className="rows">
             {history.map((log) => (
@@ -233,6 +232,7 @@ function Written({
   const { content } = recipe
   const [pricing, setPricing] = useState(false)
   const feesPercent = Math.round((SERVICE_FEE_RATE + TIP_RATE) * 100)
+  const kept = keptPerCookCents(recipe, shop.prices)
   return (
     <>
       <section className="section">
@@ -247,20 +247,30 @@ function Written({
           <div className="tab-order">
             <dt>
               Ordering it
-              <span className="row-note">{content.delivery.label}</span>
+              <span className="row-note">{content.delivery.label}. Tap the price to correct it.</span>
             </dt>
             <dd>
               <OrderPrice recipe={recipe} shop={shop} onEdit={() => setPricing(true)} />
             </dd>
           </div>
-          <div className="tab-kept">
+          {/* Below zero it is not the row the page is proud of: plain weight and size, so it fits its line. */}
+          <div className={kept < 0 ? 'tab-over' : 'tab-kept'}>
             <dt>
-              You keep
+              {kept < 0 ? 'Cooking costs' : 'You keep'}
               {/* Two servings at most, so the sum checks out: what ordering costs them, less what cooking does. */}
               <span className="row-note">For {plural(countedServings(content), 'serving', 'servings')}</span>
             </dt>
             <dd>
-              <mark className="figure">{formatCents(keptPerCookCents(recipe, shop.prices))}</mark> each time
+              {/* A corrected price can put ordering under cooking: said plainly, and not in yolk, which means earned. */}
+              {kept < 0 ? (
+                <>
+                  <span className="figure">{formatCents(-kept)}</span> more each time
+                </>
+              ) : (
+                <>
+                  <mark className="figure">{formatCents(kept)}</mark> each time
+                </>
+              )}
             </dd>
           </div>
         </dl>
@@ -268,6 +278,13 @@ function Written({
           <PriceForm
             label={content.delivery.label}
             note="What the menu charges for one serving, before fees and tip"
+            words={MENU_PRICE_WORDS}
+            sum={(cents) => {
+              const withIt = { ...shop.prices, orders: new Map([...shop.prices.orders, [recipe.id, cents]]) }
+              return `${formatCents(cents)} on the menu comes to ${formatCents(orderCostPerServingCents(recipe, withIt))} a serving with fees${
+                content.delivery.side ? '' : ', delivery,'
+              } and tip.`
+            }}
             current={menuPriceCents(recipe, shop.prices)}
             estimate={shop.prices.orders.has(recipe.id) ? content.delivery.menuPriceCents : null}
             onSave={(cents) => setOrderPrice(recipe.id, cents, onShopChange)}
@@ -286,7 +303,7 @@ function Written({
             : `and one ${formatCents(DELIVERY_FEE_CENTS)} delivery fee.`}
           {content.servings > COUNTED_SERVINGS &&
             ` It makes ${content.servings} servings, but “You keep” counts ${COUNTED_SERVINGS}: dinner, not the leftovers.`}{' '}
-          Prices are estimates until you correct them: tap the ordering price here, or a grocery price on the list.
+          Prices are estimates until you correct them, here or on the grocery list.
         </p>
       </section>
 

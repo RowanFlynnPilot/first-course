@@ -121,6 +121,8 @@ test.describe('make it yours', () => {
   test('the cook that masters it says where to look', async ({ page, kitchen }) => {
     await kitchen.open('#/cook/chopped-salad/log', { logs: cooks([2, 2]) })
     await rateAndSave(page, 'Nailed it')
-    await expect(page.getByRole('region', { name: 'This cook' })).toContainText('Its page now says how to make it yours.')
+    // A link, not a sentence: the dish's page is two screens down the menu.
+    const link = page.getByRole('region', { name: 'This cook' }).getByRole('link', { name: 'Its page now says how to make it yours', includeHidden: true })
+    await expect(link).toHaveAttribute('href', '#/recipe/chopped-salad')
   })
 })

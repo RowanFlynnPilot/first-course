@@ -92,7 +92,11 @@ function HaveAll({
         className="button button-quiet"
         type="button"
         aria-disabled={busy}
-        onClick={() => void run(() => focusAfter(`kit-course:${tier}`, () => addAllToKit(unchecked, onShopChange)))}
+        onClick={() => {
+          // Checked off by mistake, a course of tools stops being listed anywhere: on the list, or as "Not in your kit yet".
+          if (unchecked.length > 1 && !window.confirm(`Check off all ${unchecked.length} as things you own?`)) return
+          void run(() => focusAfter(`kit-course:${tier}`, () => addAllToKit(unchecked, onShopChange)))
+        }}
       >
         I have all of these
       </button>
