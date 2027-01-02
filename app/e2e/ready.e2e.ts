@@ -55,9 +55,12 @@ test.describe('get ready', () => {
     const aglio = recipeById('aglio-e-olio')
     const logs = pathTo(aglio, []).map((recipe) => ({ recipe: recipe.id, rating: 2 as const }))
     await kitchen.open('#/ready/aglio-e-olio', { logs, kit: ['cast-iron-skillet'] })
-    const skillet = page.getByRole('checkbox', { name: /^12-inch skillet/ })
-    await expect(skillet).toBeChecked()
     await expect(page.getByText('Something else in your kit does this job.')).toBeVisible()
+    const tools = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Tools' }) })
+    await expect(tools).toContainText(`1 of ${aglio.content.equipment.length} in your kit`)
+    const left = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Still to get' }) })
+    await expect(left.getByRole('listitem').filter({ hasText: '12-inch skillet' })).toHaveCount(0)
+    await expect(left.getByRole('listitem').filter({ hasText: 'Tongs' })).toHaveCount(1)
   })
 
   test('a fresh thing is bought for the dish, never checked off as a staple', async ({ page, kitchen }) => {

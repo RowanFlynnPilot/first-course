@@ -66,11 +66,12 @@ function Ready({ recipe }: { recipe: Recipe }) {
         </p>
         <ul className="checks">
           {tools.map((tool) => {
+            // As on the kit screen: the box is this tool's own, and the note says when another does its job.
             const covered = !shop.kit.has(tool) && hasKit(tool, shop.kit)
             return (
               <CheckRow
                 key={tool}
-                checked={hasKit(tool, shop.kit)}
+                checked={shop.kit.has(tool)}
                 label={EQUIPMENT[tool].name}
                 note={covered ? 'Something else in your kit does this job.' : undefined}
                 onChange={(own) => setInKit(tool, own, onShopChange)}
