@@ -799,5 +799,24 @@ has been tried on a device yet (the README lists what to check).
     October's seeds, so every menu it drew was "Welcome back" (it now opens
     on a fixed evening); the fake's columns are held to the generated
     types; the build throws if its chunks are not split off.
-  Left for Rowan: whether a running app may update itself, whether the
-  rule of "Make it yours" shows before mastery, and what to build next.
+  Rowan's calls, the same day, and built after the fixes shipped:
+  - **A running app updates itself, on the menu.** An installed app is
+    rarely closed, and old code cannot read what a newer deploy added. It
+    reloads only on the menu with no notice up, never in cook mode, a form
+    or a moment; and not under the cook's eyes, but on arriving at the menu
+    or the next time the phone is looked at. The menu's foot says which
+    version a phone has. Not chosen: a button to tap, or leaving it alone.
+  - **The first night is one dish.** "Where to start" was five chores about
+    the whole kitchen; it is now the dish on the card, and Get ready asks
+    only for what that dish uses.
+  - **Know your stove**, a drill with water before the first cook.
+  - **"Something wrong?" in cook mode**: what to do while it is happening,
+    written for the First course's thirty troubles.
+  - **Each dish's idea from day one.** The rule and what never changes show
+    before mastery; the swaps still wait for it. This changes the call of
+    December 26, 2026, that mastery opens all of "Make it yours".
+  - The five Dependabot pull requests (#20 to #24) were merged one at a
+    time, each run green on main: TypeScript 7.1, Playwright 1.66, React
+    Router 8.5.5, the Supabase clients, and the Pages upload action.
+  Not built: a pantry that notices a staple has run out (a migration),
+  times learned from the cook's own cooks, and a WebKit e2e run.

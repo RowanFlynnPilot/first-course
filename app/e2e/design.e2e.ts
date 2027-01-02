@@ -253,7 +253,7 @@ async function lowContrast(page: Page): Promise<string[]> {
   })
 }
 
-const SCREENS = ['./', '#/recipe/sheet-pan-sausage', '#/cook/sheet-pan-sausage/3', '#/cook/sheet-pan-sausage/log', '#/shop', '#/chef', '#/kit', '#/pantry', '#/spices']
+const SCREENS = ['./', '#/recipe/sheet-pan-sausage', '#/cook/sheet-pan-sausage/3', '#/cook/sheet-pan-sausage/log', '#/shop', '#/chef', '#/kit', '#/pantry', '#/spices', '#/ready/sheet-pan-sausage', '#/stove']
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme === 'dark' ? 'navy enamel, by night' : 'enamel, by day'}`, () => {

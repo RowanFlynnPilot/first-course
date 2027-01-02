@@ -175,6 +175,23 @@ test('spice guide', async ({ page, kitchen }) => {
   await shoot(page, 'spices')
 })
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  const shot = (name: string) => (colorScheme === 'dark' ? `dark-${name}` : name)
+  test(`the first night: get ready, the stove, and something wrong (${colorScheme})`, async ({ page, kitchen }) => {
+    await page.emulateMedia({ colorScheme })
+    await kitchen.open('#/ready/soft-scrambled-eggs', { kit: ['toaster', 'fork'], pantry: ['kosher-salt', 'butter'] })
+    await shoot(page, shot('ready'))
+    await page.goto('#/stove')
+    await shoot(page, shot('stove'))
+    await page.goto('#/cook/soft-scrambled-eggs/4')
+    await page.getByText('Something wrong?').click()
+    await shoot(page, shot('cook-wrong'))
+    await page.goto('#/recipe/soft-scrambled-eggs')
+    await page.getByRole('heading', { name: 'The idea' }).scrollIntoViewIfNeeded()
+    await shoot(page, shot('recipe-idea'))
+  })
+}
+
 test('change a cook', async ({ page, kitchen }) => {
   await kitchen.open('#/recipe/chopped-salad', { logs: [{ recipe: 'chopped-salad', rating: 2, notes: 'Too much onion.' }] })
   await page.getByRole('link', { name: /Decent/ }).click()

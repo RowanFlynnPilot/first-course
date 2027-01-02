@@ -133,6 +133,8 @@ function CookMode({
   const note = lastNote(recipe.id, logs)
   // What went wrong last time, each fix shown on the step where it is decided (and all of them on step 0).
   const fixes = lastTroubles(recipe, logs)
+  // What can go wrong by this step, and what to do about it tonight: the latest step's first.
+  const wrongs = content.troubles.filter((trouble) => trouble.now !== undefined && trouble.step <= step).toSorted((a, b) => b.step - a.step)
   const fixesFor = (which: number) => fixes.filter((trouble) => trouble.step === which)
   // A step's words with its fixes from last time, for a voice or a screen reader: the lesson is not only for eyes.
   const inWords = (which: number, text: string) => [text, ...fixesFor(which).map(lastTime)].join(' ')
@@ -342,6 +344,20 @@ function CookMode({
             <p className="why">
               <strong>Why.</strong> {current.why}
             </p>
+          )}
+          {wrongs.length > 0 && (
+            // Shut again on each new step: what was read on the last one is not what is wrong now.
+            <details className="amounts" key={step}>
+              <summary>Something wrong?</summary>
+              <dl className="wrongs">
+                {wrongs.map((trouble) => (
+                  <div key={trouble.id}>
+                    <dt>{trouble.sign}</dt>
+                    <dd>{trouble.now}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
           )}
           <details className="amounts">
             <summary>Ingredients and amounts</summary>

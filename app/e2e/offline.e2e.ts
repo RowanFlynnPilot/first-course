@@ -26,6 +26,87 @@ async function signal(context: BrowserContext, backend: { restoreSignal(): void 
   backend.restoreSignal()
 }
 
+/** The phone is put in a pocket and taken out again: hidden, then looked at. */
+async function lookAgain(page: Page) {
+  for (const state of ['hidden', 'visible']) {
+    await page.evaluate((next) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: next })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, state)
+  }
+}
+
+/**
+ * A newer deploy's worker takes over this page: its shell no longer holds the
+ * page's own script, and the page hears the change of worker. A new sw.js
+ * cannot be staged here, so this is what one leaves behind.
+ */
+async function newerDeployTakesOver(page: Page) {
+  await page.evaluate(async () => {
+    const [name] = (await caches.keys()).filter((each) => each.startsWith('first-course-'))
+    if (name === undefined) throw new Error('No shell is kept')
+    const own = document.querySelector<HTMLScriptElement>('script[src]')
+    if (own === null) throw new Error('The page names no script')
+    const shell = await caches.open(name)
+    if (!(await shell.delete(own.src))) throw new Error(`The shell did not hold ${own.src}`)
+    navigator.serviceWorker.dispatchEvent(new Event('controllerchange'))
+  })
+}
+
+/** Marks this load of the page, and says later whether it is still the one on screen. */
+const mark = (page: Page) => page.evaluate(() => void ((window as unknown as { sameLoad?: boolean }).sameLoad = true))
+const sameLoad = (page: Page) => page.evaluate(() => (window as unknown as { sameLoad?: boolean }).sameLoad === true)
+
+test.describe('a newer deploy, while the app is open', () => {
+  test('the menu reloads into it the next time the phone is looked at, not under the cook’s eyes', async ({ page, kitchen }) => {
+    await kitchen.open('./', SALAD_DONE)
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+    await shellKept(page)
+    await mark(page)
+    await newerDeployTakesOver(page)
+    // Being read: nothing moves.
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+    expect(await sameLoad(page)).toBe(true)
+    const loaded = page.waitForEvent('load')
+    await lookAgain(page)
+    await loaded
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+    expect(await sameLoad(page)).toBe(false)
+  })
+
+  test('cook mode is never reloaded: the page waits for the menu', async ({ page, kitchen }) => {
+    await kitchen.open('./#/cook/chopped-salad/3', SALAD_DONE)
+    await expect(page.getByText('Step 3 of 8')).toBeVisible()
+    await shellKept(page)
+    await mark(page)
+    await newerDeployTakesOver(page)
+    await lookAgain(page)
+    await page.getByRole('link', { name: 'Next step' }).click()
+    await expect(page.getByText('Step 4 of 8')).toBeVisible()
+    expect(await sameLoad(page)).toBe(true)
+    // Nor is the recipe's page. Arriving at the menu is the moment.
+    await page.getByRole('link', { name: 'Leave cook mode' }).click()
+    await expect(page.getByRole('heading', { name: 'Chopped salad with lemon vinaigrette', level: 1 })).toBeVisible()
+    expect(await sameLoad(page)).toBe(true)
+    const loaded = page.waitForEvent('load')
+    await page.getByRole('link', { name: 'Menu' }).click()
+    await loaded
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+    expect(await sameLoad(page)).toBe(false)
+  })
+
+  test('a worker that takes over a page of its own deploy reloads nothing', async ({ page, kitchen }) => {
+    // Opened online just after a deploy: the page is already the new one, and its files are the kept ones.
+    await kitchen.open('./', SALAD_DONE)
+    await shellKept(page)
+    await mark(page)
+    await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')))
+    await lookAgain(page)
+    await expect(page.locator('.kept')).toHaveText('$16.76 kept by cooking')
+    expect(await sameLoad(page)).toBe(true)
+  })
+})
+
 test.describe('opening with no signal', () => {
   test('opens on the kitchen it last loaded, says when that was, and checks still stick', async ({ page, context, kitchen }) => {
     await page.clock.install({ time: EVENING })

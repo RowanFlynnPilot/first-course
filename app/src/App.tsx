@@ -1,10 +1,11 @@
 import { isAuthRetryableFetchError, type Session } from '@supabase/auth-js'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { KitchenContext, type Kitchen } from './kitchen'
 import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { loadCart, saveCart, settleCart } from './lib/cart'
 import { fetchChef, type Chef } from './lib/chefs'
 import { fetchCookLogs } from './lib/cookLogs'
+import { lookForDeploy, onStaleDeploy, staleDeploy } from './lib/deploy'
 import type { CookNotice } from './lib/notice'
 import type { CookLog } from './lib/progress'
 import { fetchShop, withoutPlanned, type Shop, type ShopChange } from './lib/shop'
@@ -21,7 +22,9 @@ import { PantryScreen } from './screens/PantryScreen'
 import { RecipeScreen } from './screens/RecipeScreen'
 import { SetPasswordScreen } from './screens/SetPasswordScreen'
 import { ShopScreen } from './screens/ShopScreen'
+import { ReadyScreen } from './screens/ReadyScreen'
 import { SpicesScreen } from './screens/SpicesScreen'
+import { StoveScreen } from './screens/StoveScreen'
 import { menuScrollPosition } from './components/menuScroll'
 import { Plate } from './components/Plate'
 import { clearFocusTarget } from './components/useFocusTarget'
@@ -455,6 +458,8 @@ function Kitchen({
       const away = Date.now() - hiddenAt
       hiddenAt = null
       if (away < REFRESH_AFTER_MS) return
+      // An app left open never meets a new deploy otherwise.
+      lookForDeploy()
       setLoadError(null)
       setLoads((count) => count + 1)
     }
@@ -516,6 +521,11 @@ function Kitchen({
   }, [userId, email, loadedAt, logs, chef, plan, shopped, shoppedOn, pantry, prices, kit])
 
   function loadAgain() {
+    // A load that old code cannot read (an id a newer deploy added) fails every time: the newer code is the way on.
+    if (staleDeploy()) {
+      window.location.reload()
+      return
+    }
     setLoadError(null)
     setLoads((count) => count + 1)
   }
@@ -664,6 +674,27 @@ function Pages() {
     heading.focus({ preventScroll: true })
   }, [pathname, navigationType, backToMenu])
 
+  // A newer deploy took over while the app was open (lib/deploy.ts): the page reloads into it on the menu
+  // only, with no notice up, so no step, form or timer is lost. On arriving at the menu it reloads at once;
+  // when the deploy lands while the menu is being read, the next time the phone is looked at.
+  const stale = useSyncExternalStore(onStaleDeploy, staleDeploy)
+  const atRest = pathname === '/' && notice === null
+  const wasAtRest = useRef(false)
+  useEffect(() => {
+    const arriving = atRest && !wasAtRest.current
+    wasAtRest.current = atRest
+    if (!stale || !atRest) return
+    if (arriving || document.visibilityState === 'hidden') {
+      window.location.reload()
+      return
+    }
+    const onLook = () => {
+      if (document.visibilityState === 'visible') window.location.reload()
+    }
+    document.addEventListener('visibilitychange', onLook)
+    return () => document.removeEventListener('visibilitychange', onLook)
+  }, [stale, atRest])
+
   // The after-cook notice is shown once. It goes when you leave the menu.
   const [lastPathname, setLastPathname] = useState(pathname)
   if (pathname !== lastPathname) {
@@ -684,6 +715,8 @@ function Pages() {
       <Route path="/pantry" element={<PantryScreen />} />
       <Route path="/kit" element={<KitScreen />} />
       <Route path="/spices" element={<SpicesScreen />} />
+      <Route path="/ready/:id" element={<ReadyScreen />} />
+      <Route path="/stove" element={<StoveScreen />} />
       <Route path="*" element={<NotOnTheMenu />} />
     </Routes>
   )

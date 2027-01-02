@@ -4,11 +4,10 @@ import { EquipmentList } from '../components/EquipmentList'
 import { IngredientList } from '../components/IngredientList'
 import { LockedNotice } from '../components/LockedNotice'
 import { RecipePlate } from '../components/Plate'
+import { PlanButton } from '../components/PlanButton'
 import { PriceForm } from '../components/PriceForm'
 import { focusNext, useFocusTarget } from '../components/useFocusTarget'
 import { usePageTitle } from '../components/usePageTitle'
-import { useWrite } from '../components/useWrite'
-import { ErrorNotice, Saving } from '../components/WriteStatus'
 import { TECHNIQUES } from '../curriculum/techniques'
 import type { Recipe } from '../curriculum/types'
 import { yoursFor } from '../curriculum/yours'
@@ -28,9 +27,7 @@ import { FRIED_RICE, LEFTOVER_DAYS, makesRice } from '../lib/leftovers'
 import { COURSE_NAMES, formatCents, formatCookedOn, formatDuration, formatMinutes, MENU_PRICE_WORDS, plural } from '../lib/format'
 import { goodCooks, lastNote, MASTERED_COOKS, masteryLeft, plannable, ratingLabel, recipeFromRoute, recipeState } from '../lib/progress'
 import { containsLine } from '../lib/allergens'
-import { boughtNote } from '../lib/freshness'
-import { planRecipe, resetOrderPrice, setOrderPrice, takeOffPlan, type Shop, type ShopChange } from '../lib/shop'
-import { useToday } from '../components/useNow'
+import { resetOrderPrice, setOrderPrice, type Shop, type ShopChange } from '../lib/shop'
 import { useKitchen } from '../kitchen'
 import { MenuLink } from '../components/MenuLink'
 
@@ -96,7 +93,7 @@ export function RecipeScreen() {
         <RecipeActions recipe={recipe} note={lastNote(recipe.id, logs)} shop={shop} onShopChange={onShopChange} />
       )}
 
-      {state === 'mastered' && <MakeItYours recipeId={recipe.id} />}
+      {state !== 'locked' && <MakeItYours recipeId={recipe.id} mastered={state === 'mastered'} />}
 
       {recipe.teaches.length > 0 && (
         <section className="section">
@@ -182,9 +179,24 @@ function RecipeActions({
  * A mastered recipe, without its recipe: the rule that makes it work, what to
  * swap, and what never changes. It teaches no skill, so nothing unlocks here.
  */
-function MakeItYours({ recipeId }: { recipeId: string }) {
+function MakeItYours({ recipeId, mastered }: { recipeId: string; mastered: boolean }) {
   const yours = yoursFor(recipeId)
   if (yours === null) return null
+  // Before mastery, the idea and the safety rule only: what to hold on to while following the method as written.
+  if (!mastered) {
+    return (
+      <section className="section">
+        <h2 className="section-title">The idea</h2>
+        <p>
+          <strong>{yours.rule}</strong>
+        </p>
+        <p>
+          <strong>What never changes.</strong> {yours.never}
+        </p>
+        <p className="section-note">Master it, and this page adds ways to make it yours.</p>
+      </section>
+    )
+  }
   return (
     <section className="section">
       <h2 className="section-title">Make it yours</h2>
@@ -365,63 +377,4 @@ function Written({
       </section>
     </>
   )
-}
-
-/**
- * "Add to this week": one batch per recipe on the plan, no servings scaling.
- * `ahead` when the recipe is still locked and the plan's cooks open it.
- */
-function PlanButton({
-  recipe,
-  shop,
-  onShopChange,
-  ahead = false,
-}: {
-  recipe: Recipe
-  shop: Shop
-  onShopChange: ShopChange
-  ahead?: boolean
-}) {
-  const { busy, error, run } = useWrite()
-  const planned = shop.plan.includes(recipe.id)
-  const today = useToday()
-  // The button only changes its name, so the status says the change landed.
-  const [done, setDone] = useState('')
-
-  function toggle() {
-    void run(async () => {
-      setDone('')
-      if (planned) {
-        await takeOffPlan(recipe.id, onShopChange)
-        setDone('Taken off this week.')
-      } else {
-        await planRecipe(recipe.id, onShopChange)
-        setDone('Added to this week.')
-      }
-    })
-  }
-
-  return (
-    <>
-      <button className="button button-quiet" type="button" aria-disabled={busy} onClick={toggle}>
-        {planned ? 'Take off this week' : 'Add to this week'}
-      </button>
-      <Saving busy={busy} done={done} />
-      {ahead && !planned && (
-        <p className="plan-note">Everything that opens it is on this week’s plan, so it can go on the same shop.</p>
-      )}
-      {planned && (
-        <p className="plan-note">
-          On <Link to="/shop">this week’s plan</Link>.
-          {shop.shopped.has(recipe.id) && ` ${sentence(boughtNote(recipe, shop.shoppedOn.get(recipe.id), today))}`}
-        </p>
-      )}
-      <ErrorNotice error={error} />
-    </>
-  )
-}
-
-/** A plan note as a sentence: a full stop, unless it asks a question already ("Still have these?"). */
-function sentence(note: string): string {
-  return note.endsWith('?') ? note : `${note}.`
 }

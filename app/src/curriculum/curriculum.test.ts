@@ -633,6 +633,28 @@ describe('teaching after the cook', () => {
     }
   })
 
+  it('say what to do about every First course trouble while it is happening', () => {
+    // Cook mode offers it under "Something wrong?". Later courses get theirs when cooks get there.
+    let checked = 0
+    for (const { id, tier, content } of RECIPES) {
+      for (const trouble of content.troubles) {
+        const where = `${id} ${trouble.id}`
+        if (tier === 1) expect(trouble.now, where).toBeDefined()
+        if (trouble.now === undefined) continue
+        checked++
+        expect(trouble.now, where).toMatch(/^\p{Lu}.*\.$/u)
+        expect(trouble.now.length, `${where}: ${trouble.now}`).toBeLessThanOrEqual(160)
+        // It is acted on at the stove, so it holds to the method's rules.
+        if (MOVES_SOMETHING_HOT.test(trouble.now)) {
+          expect(trouble.now, where).toMatch(/\bmitts?\b/i)
+          expect(content.equipment, where).toContain('oven-mitts')
+        }
+        expect(trouble.now, where).not.toMatch(/hot tap water|\bsecond pan\b/i)
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(30)
+  })
+
   it('give every trouble a kebab-case id, unique in its recipe, and a step the recipe has', () => {
     // A cook's log stores the ids, and cook mode shows the fix on the step.
     for (const recipe of RECIPES) {
@@ -710,6 +732,7 @@ describe('the copy', () => {
       ...recipe.content.troubles.flatMap((trouble): Copy[] => [
         [`${recipe.id} ${trouble.id} sign`, trouble.sign],
         [`${recipe.id} ${trouble.id} fix`, trouble.fix],
+        [`${recipe.id} ${trouble.id} now`, trouble.now ?? ''],
       ]),
     ]),
     ...Object.entries(YOURS).flatMap(([id, { rule, swaps, never }]) => [rule, ...swaps, never].map((text): Copy => [`${id} yours`, text])),

@@ -1,6 +1,7 @@
 import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { watchDeploys } from './lib/deploy'
 import './styles.css'
 
 // Anything thrown while rendering lands here, on screen, with its message.
@@ -49,13 +50,15 @@ createRoot(root).render(
 // production build. A service worker exists only on HTTPS and localhost, like the wake lock: the plain-HTTP
 // address used to test on a phone has none, and opens only with signal. Registered after the page has loaded,
 // so its downloads do not compete with the page's own; the browser checks sw.js with the server, past its
-// cache, on every open (updateViaCache), which is how a new deploy is found.
+// cache, on every open (updateViaCache), which is how a new deploy is found; an app left open asks again
+// when it is looked at after a while (lib/deploy.ts).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
       scope: import.meta.env.BASE_URL,
       updateViaCache: 'none',
     })
+    watchDeploys()
     // Ask the phone not to clear what the app keeps (the shell, the kitchen, the cart) when space runs low.
     void navigator.storage.persist()
   })

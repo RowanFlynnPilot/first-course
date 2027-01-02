@@ -142,6 +142,7 @@ app/
       equipment.ts             the kit catalogue    -> EquipmentId
       spices.ts                the spice guide: taste, buy, use, try it on -> SpiceId
       yours.ts                 "Make it yours": the First course's recipes, cooked without the recipe
+      stove.ts                 "Know your stove": the drill's steps and what each heat looks like
       types.ts                 Recipe, RecipeContent, Step, Pairing
       recipes.ts               all 31 recipes, RECIPES, recipeById
       curriculum.test.ts       graph rules the types cannot express
@@ -156,6 +157,8 @@ app/
       badges.ts                the 31 badges and the rule for each, read off the log
       notice.ts                what one cook earned: the cooking, the figures, promotion, badges, the usual
       timers.ts                cook-mode timers in localStorage, keyed by label
+      deploy.ts                a newer deploy found while the app is open (staleDeploy), and when this
+                                 one was made (deployedAt)
       cooking.ts               the cooks in progress on this phone, one per recipe, for the menu's
                                  way back to each
       cart.ts                  the cart, kept on this phone until Done shopping (settleCart): see
@@ -180,6 +183,7 @@ app/
     components/
       Plate.tsx                the plate, and RecipePlate, any recipe's (see Design)
       PriceForm.tsx            correcting a price: a package on the list, a dish on its page
+      PlanButton.tsx           "Add to this week", on a recipe's page and on Get ready
       Shelf.tsx, TimerPlate.tsx, PhoneTimer.tsx, CookFeedback.tsx (the forms' cues and troubles)
       PixelArt.tsx             draws any pixel art (rows of palette keys) as crisp SVG, with frames
       chefSprites.ts           the six rank sprites as pixel rows, the look options and extras as
@@ -205,13 +209,14 @@ app/
       menuScroll.ts            where the menu was scrolled, for the "Menu" back links
       XpBar.tsx, IngredientList.tsx, EquipmentList.tsx, RatingPicker.tsx
     screens/                   Auth, SetPassword, NameChef, Menu, Chef, EditChef, Recipe, Cook, Log,
-                               EditCook, Shop, Pantry, Kit, Spices
+                               EditCook, Shop, Pantry, Kit, Spices, Ready, Stove
 ```
 
 Routes: `/` menu, `/chef` chef sheet, `/chef/edit`, `/recipe/:id`,
 `/cook/:id/:step` (step 0 is "get everything out", steps 1..n are the
 method), `/cook/:id/log`, `/cook-log/:id` (change or delete a cook), `/shop`
-(this week), `/pantry`, `/kit`, `/spices`.
+(this week), `/pantry`, `/kit`, `/spices`, `/ready/:id` (Get ready: what
+one dish needs), `/stove` (Know your stove).
 
 A signed-in account with no chef row sees the create-your-chef screen before
 anything else, and a cook who arrives from a password reset link sees "Set a
@@ -528,14 +533,22 @@ Fill in `content` for a recipe in `recipes.ts`. Rules:
   never weakens a safety rule: sooner never means short of a safe temperature.
   One that moves a hot pan names an oven mitt, and a recipe that checks raw
   meat's temperature offers "undercooked", with the number in its fix (both
-  tested; the few exceptions are named in the test).
+  tested; the few exceptions are named in the test). A First course
+  trouble also has `now`: what to do while it is happening, at most 160
+  characters, under the fix's rules (tested; all of the First course).
+  Cook mode offers it under "Something wrong?", shut on each new step, for
+  every trouble decided on that step or an earlier one, the latest first
+  (Rowan's call, January 2, 2027). It tells the truth when nothing can be
+  saved ("Soft pasta cannot be firmed up"), and never starts over mid-cook.
 - "Make it yours" (`curriculum/yours.ts`): a `rule` (the dish's one idea), 2
   or 3 `swaps`, and `never`, what holds for safety however the dish changes;
   each a sentence or two of at most 160 characters (tested). Written for the
   First course, all of it (tested); add a later dish's when cooks get there.
-  It shows on the recipe page only once the recipe is mastered, teaches no
-  skill and unlocks nothing (locked decision 3; Rowan's call,
-  docs/decisions.md). A swap keeps the method and its times, never brings in
+  The rule and `never` show on the recipe page from the start, as "The
+  idea"; the swaps come with mastery, as "Make it yours" (Rowan's calls,
+  December 26, 2026 and January 2, 2027; docs/decisions.md). It teaches no
+  skill and unlocks nothing (locked decision 3), so `never` reads on its
+  own, without the swaps. A swap keeps the method and its times, never brings in
   raw meat, and names a major allergen it adds ("(milk)").
 - `pairing.principle` is a general rule ("Match acid with acid"), so the
   cook learns how pairing works, not just what to buy.
@@ -998,7 +1011,18 @@ traces as an artifact.
   of their own, and `appShell()` throws if one is missing. `sw.js` is checked
   past the cache on every open (`updateViaCache: 'none'`), so only a slow
   open, or an offline one that later gets signal, runs the kept shell, until
-  the next open. The kitchen snapshot (`lib/snapshot.ts`,
+  the next open. An app left open asks again at each catch-up
+  (`lookForDeploy` in `lib/deploy.ts`); when a worker takes over the page
+  and the kept shell no longer holds the page's own scripts and styles, the
+  page is stale, and `App.tsx` reloads it on the menu only, with no notice
+  up: at once on arriving there, or the next time the phone is looked at if
+  the menu was being read (Rowan's call, January 2, 2027). Try again on a
+  failed load reloads a stale page: old code cannot read an id a newer
+  deploy added. The menu's foot says "Version of Jan 2, 2027, 3:14 PM",
+  the deploy's commit time, from a meta tag `vite.config.ts` writes into
+  the page (not the bundle, so a commit with no code change renames no
+  file). The page and the worker share no module: a shared one becomes a
+  chunk, and a service worker must be one file. The kitchen snapshot (`lib/snapshot.ts`,
   `first-course:kitchen:<account>`: the log, the chef, the shop as Supabase
   has it, the email, `loadedAt`) is saved after every load and every change
   that lands. A change to the shape of `CookLog`, `Chef` or the shop's
@@ -1159,11 +1183,18 @@ traces as an artifact.
   Creating an account has its own form ("New here? Create an account"),
   with `autocomplete="new-password"` and the 8-character hint. Each mode has
   its own heading, which takes focus when the mode changes.
-- **Before the first cook**, the menu shows "Where to start": check off the kit,
-  check off the pantry, plan, shop, cook, each checked off from the data. When
-  the card's dish is ready tonight it drops the plan and the shop: what is
-  unchecked, then "Cook …, then log how it went"; in a browser tab it adds
-  how to put the app on the home screen. Until
+- **Before the first cook**, the menu shows "Where to start", about the one
+  dish on the card (Rowan's call, January 2, 2027): see what it needs, shop
+  for what is missing, cook it; each checked off from the data, and gone
+  for "You are set up" once its tools and food are in. The first step opens
+  Get ready (`/ready/:id`, `ReadyScreen`): the dish's tools and staples as
+  the kit's and pantry's own checks, what is bought fresh, and then either
+  "Start cooking" or what is still to get, with "Add to this week" and the
+  way to the list. It also points to Know your stove (`/stove`,
+  `curriculum/stove.ts`): a ten-minute drill with water and no food, which
+  keeps a recipe's rules (tested), is not a recipe, and stores nothing; it
+  is on the menu's links too. In a browser tab it adds how to put the app
+  on the home screen. Until
   any kit is checked off, equipment lists show one pointer to the kit instead of
   "Not in your kit yet" on every tool, and the menu's First course says
   "Check your kit" instead of a count of things to get.
@@ -1407,7 +1438,7 @@ project was made exposing new tables, which 00008 took back.
 ## The shop and the kit (Phase 2)
 
 The grocery list, the pantry, prices you can correct, and the kit, reached
-from links on the menu (This week, Pantry, Kit, Spices).
+from links on the menu (This week, Pantry, Kit, Spices, and Stove).
 
 - **Plan.** "Add to this week" (and "Take off this week") on any unlocked
   recipe page, and on a locked one once it is `plannable`. One batch per

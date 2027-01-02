@@ -21,19 +21,17 @@ test.describe('tonight', () => {
     await expect(tray.locator('.tray-body')).toContainText('15 minutes: start now and eat around 6:15 PM.')
     await expect(tray.locator('.actions > :not(.busy)').first()).toHaveText('Start cooking')
     await expect(tray.getByRole('button', { name: 'Add to this week' })).toHaveCount(0)
-    // Dinner needs no plan and no shop, so "Where to start" drops those: what is unchecked, then the cooking.
+    // The food is in, but no tool is checked off yet: "Where to start" still sends the cook to see what it needs.
     const start = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Where to start' }) })
-    await expect(start.getByRole('listitem')).toHaveText([
-      'Check off the kit you already own',
-      'Cook soft scrambled eggs on toast, then log how it went',
-    ])
-    await expect(start.getByRole('link', { name: /^Cook soft scrambled eggs/ })).toHaveAttribute('href', '#/cook/soft-scrambled-eggs/0')
+    await expect(start.getByRole('listitem')).toHaveCount(3)
+    await expect(start.getByRole('listitem').first()).not.toContainText('Done')
     await expect(start.getByText(/add this page to your home screen/)).toBeVisible()
   })
 
-  test('with the kit and pantry checked off and dinner ready, where to start steps aside for the card', async ({ page, kitchen }) => {
+  test('with the dish’s tools and food in, where to start steps aside for the card', async ({ page, kitchen }) => {
     await page.clock.install({ time: SIX_PM })
-    await kitchen.open('./', { ...FRESH, kit: ['fork'], pantry: everything('soft-scrambled-eggs') })
+    const eggs = recipeById('soft-scrambled-eggs')
+    await kitchen.open('./', { ...FRESH, kit: eggs.content.equipment, pantry: everything(eggs.id) })
     const start = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Where to start' }) })
     await expect(start.getByText('You are set up. Cook tonight’s dish, then log how it went.')).toBeVisible()
     await expect(start.getByRole('listitem')).toHaveCount(0)

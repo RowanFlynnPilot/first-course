@@ -2,6 +2,7 @@
 // wrong, the fix on its step next time, and a way back in after weeks away.
 
 import { recipeById } from '../src/curriculum/recipes'
+import { pathTo } from '../src/lib/progress'
 import { expect, FRESH, rateAndSave, test } from './kitchen'
 
 const salad = recipeById('chopped-salad')
@@ -112,17 +113,71 @@ test.describe('make it yours', () => {
     await expect(yours).toContainText('What never changes.')
   })
 
-  test('two good cooks are not enough', async ({ page, kitchen }) => {
-    await kitchen.open('#/recipe/chopped-salad', { logs: cooks([2, 3]) })
-    await expect(page.getByRole('heading', { name: 'Cook it or order it' })).toBeVisible()
+  test('before mastery the page gives the idea and what never changes, and keeps the swaps back', async ({ page, kitchen }) => {
+    // From the first look, before any cook: the one thing to hold on to while following the method as written.
+    await kitchen.open('#/recipe/chopped-salad', FRESH)
+    const idea = page.locator('section').filter({ has: page.getByRole('heading', { name: 'The idea' }) })
+    await expect(idea).toContainText('Cut everything to one bite, then add salt and acid until it tastes bright.')
+    await expect(idea).toContainText('What never changes. Rinse the vegetables under cold running water')
+    await expect(idea).toContainText('Master it, and this page adds ways to make it yours.')
+    await expect(idea.getByRole('listitem')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Make it yours' })).toHaveCount(0)
   })
 
+  test('two good cooks are not enough for the swaps', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/chopped-salad', { logs: cooks([2, 3]) })
+    await expect(page.getByRole('heading', { name: 'The idea' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Make it yours' })).toHaveCount(0)
+  })
+
+  test('a locked recipe and one past the First course say nothing of it yet', async ({ page, kitchen }) => {
+    await kitchen.open('#/recipe/carbonara', FRESH)
+    await expect(page.getByRole('heading', { name: 'Spaghetti carbonara' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'The idea' })).toHaveCount(0)
+  })
   test('the cook that masters it says where to look', async ({ page, kitchen }) => {
     await kitchen.open('#/cook/chopped-salad/log', { logs: cooks([2, 2]) })
     await rateAndSave(page, 'Nailed it')
     // A link, not a sentence: the dish's page is two screens down the menu.
     const link = page.getByRole('region', { name: 'This cook' }).getByRole('link', { name: 'Its page now says how to make it yours', includeHidden: true })
     await expect(link).toHaveAttribute('href', '#/recipe/chopped-salad')
+  })
+})
+
+test.describe('something wrong, at the stove', () => {
+  test('cook mode says what to do about it now, for whatever could have gone wrong by this step', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/soft-scrambled-eggs/4', FRESH)
+    const wrong = page.locator('details').filter({ has: page.getByText('Something wrong?') })
+    // Shut until asked: the step is what the screen is for.
+    await expect(wrong).not.toHaveAttribute('open', '')
+    await wrong.getByText('Something wrong?').click()
+    // This step's first, then the ones before it; the eggs going rubbery is decided on the next step.
+    await expect(wrong.locator('dt')).toHaveText([
+      'The eggs were runny',
+      'The eggs browned on the bottom',
+      'The butter browned before the eggs',
+      'There were streaks of white',
+    ])
+    await expect(wrong.locator('dd').first()).toHaveText(/^Keep stirring over medium-low until no liquid egg runs/)
+    // On the next step it is shut again, and has that step's trouble first.
+    await page.getByRole('link', { name: 'Next step' }).click()
+    await expect(page.getByText('Step 5 of 6')).toBeVisible()
+    await expect(wrong).not.toHaveAttribute('open', '')
+    await wrong.getByText('Something wrong?').click()
+    await expect(wrong.locator('dt').first()).toHaveText('The eggs went rubbery and dry')
+    await expect(wrong.locator('dd').first()).toContainText('With the oven mitt, take the pan off the burner now')
+  })
+
+  test('nothing is offered before anything can have gone wrong', async ({ page, kitchen }) => {
+    await kitchen.open('#/cook/soft-scrambled-eggs/0', FRESH)
+    await expect(page.getByRole('heading', { name: /Get everything out/ })).toBeVisible()
+    await expect(page.getByText('Something wrong?')).toHaveCount(0)
+  })
+
+  test('nor for a dish past the First course, whose lines are not written yet', async ({ page, kitchen }) => {
+    const marinara = recipeById('marinara-pasta')
+    await kitchen.open('#/cook/marinara-pasta/3', { logs: pathTo(marinara, []).map((recipe) => ({ recipe: recipe.id, rating: 2 as const })) })
+    await expect(page.getByText('Step 3 of')).toBeVisible()
+    await expect(page.getByText('Something wrong?')).toHaveCount(0)
   })
 })

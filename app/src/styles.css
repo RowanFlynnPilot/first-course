@@ -2708,6 +2708,39 @@ button.timer-chip-stir {
   font-weight: 700;
 }
 
+/* Know your stove: each heat, what it looks like, and what it is for. */
+.settings {
+  margin: 0;
+}
+
+.settings > div {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings dt {
+  font-weight: 700;
+}
+
+.settings dd {
+  margin: 0.125rem 0 0;
+}
+
+/* "Something wrong?" in cook mode: what the cook saw, then what to do about it now. */
+.wrongs {
+  margin: 0;
+}
+
+.wrongs dt {
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+
+.wrongs dd {
+  margin: 0.125rem 0 0;
+  color: var(--muted);
+}
+
 /* What a typed menu price comes to: a line kept open, so the buttons under it do not jump as it fills. */
 .price-sum {
   min-height: 1.5em;

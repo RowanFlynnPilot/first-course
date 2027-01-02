@@ -71,6 +71,11 @@ export function readyAt(now: number, minutes: number): string {
   return timeOfDay(Math.round((now + minutes * 60_000) / step) * step)
 }
 
+/** When a deploy was made: "Jan 2, 2027, 3:14 PM". */
+export function formatDeployed(at: Date): string {
+  return at.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
 /** A recipe's time in words: "35 minutes", "2 hours 45 minutes". */
 export function formatMinutes(minutes: number): string {
   return formatDuration(minutes * 60)

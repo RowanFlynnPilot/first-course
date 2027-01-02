@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -36,6 +37,21 @@ function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
         '<meta charset="UTF-8" />',
         `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />\n    <link rel="preconnect" href="${origin}" crossorigin />`,
       )
+    },
+  }
+}
+
+/**
+ * When this deploy was committed, as a meta tag in the page: the menu's foot shows it, so a cook can tell
+ * which version a phone has. In the page, not the bundle, so a commit that changes no code renames no file.
+ */
+function deployStamp(): Plugin {
+  return {
+    name: 'deploy-stamp',
+    transformIndexHtml() {
+      const at = execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim()
+      if (Number.isNaN(Date.parse(at))) throw new Error(`git did not say when the last commit was made: "${at}"`)
+      return [{ tag: 'meta', attrs: { name: 'deployed', content: at }, injectTo: 'head' }]
     },
   }
 }
@@ -115,7 +131,7 @@ function publicFiles(publicDir: string): string[] {
 // base matches the GitHub Pages path: https://rowanflynnpilot.github.io/first-course/
 export default defineConfig(({ mode }) => ({
   base: '/first-course/',
-  plugins: [react(), contentSecurityPolicy(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL), appShell()],
+  plugins: [react(), contentSecurityPolicy(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL), deployStamp(), appShell()],
   build: {
     rolldownOptions: {
       output: {

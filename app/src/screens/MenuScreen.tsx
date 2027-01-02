@@ -26,6 +26,7 @@ import {
   COURSE_NAMES,
   formatCents,
   formatCookedOn,
+  formatDeployed,
   formatMinutes,
   inSentence,
   listOf,
@@ -34,6 +35,7 @@ import {
   readyAt,
   timeOfDay,
 } from '../lib/format'
+import { deployedAt } from '../lib/deploy'
 import { hasKit, kitByCourse, missingKit } from '../lib/kit'
 import { levelForXp, rankIndexForLevel, RANKS, totalXp, type RankIndex } from '../lib/leveling'
 import type { CookNotice } from '../lib/notice'
@@ -196,7 +198,7 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
 
         <Resume userId={userId} logs={logs} now={now} />
 
-        {logs.length === 0 && <FirstSteps shop={shop} cookNow={readyTonight(next, shop, today) ? next : null} />}
+        {logs.length === 0 && <FirstSteps shop={shop} dish={next} today={today} />}
         {away !== null && <WelcomeBack logs={logs} weeks={away} />}
 
         {/* Keyed by the dish, so a button busy for one suggestion is not busy for the next. */}
@@ -215,11 +217,12 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
         {/* After what to cook tonight, which is what the menu is opened for (Rowan's call, December 26, 2026). */}
         <Shelf logs={logs} />
 
-        <nav className="quick-links" aria-label="Shopping, kit, and spices">
+        <nav className="quick-links" aria-label="Shopping, kit, spices, and the stove">
           <Link to="/shop">{shop.plan.length === 0 ? 'This week' : `This week (${shop.plan.length})`}</Link>
           <Link to="/pantry">Pantry</Link>
           <Link to="/kit">Kit</Link>
           <Link to="/spices">Spices</Link>
+          <Link to="/stove">Stove</Link>
         </nav>
 
         {usualFirst && usualSection}
@@ -294,6 +297,8 @@ export function MenuScreen({ notice }: { notice: CookNotice | null }) {
           </button>
           <Saving busy={signOut.busy} />
           <ErrorNotice error={signOut.error} />
+          {/* Which deploy this phone is running: an app left open updates itself here, on the menu (lib/deploy.ts). */}
+          <p className="row-note">Version of {formatDeployed(deployedAt())}</p>
         </footer>
       </main>
 
@@ -450,29 +455,27 @@ function StreakLine({ streak }: { streak: Streak }) {
 }
 
 /**
- * Before the first cook, the order to do things in, each checked off as it is
- * done: the kit and the pantry first, so the first list does not buy what
- * the kitchen already has.
+ * Before the first cook, the way to the first dinner, each step checked off
+ * as it is done. It is about the one dish on the card, not the whole kitchen
+ * (Rowan's call, January 2, 2027): Get ready asks only for what that dish
+ * uses, so night one is not an inventory of thirty tools.
  */
-function FirstSteps({ shop, cookNow }: { shop: Shop; cookNow: Recipe | null }) {
-  const kit = { done: shop.kit.size > 0, to: '/kit', text: 'Check off the kit you already own' }
-  const pantry = { done: shop.pantry.size > 0, to: '/pantry', text: 'Check off the staples already in your pantry' }
-  // Once the dish on the card can be cooked with what is in the kitchen, planning and shopping are behind
-  // the cook (or were never needed): what is left is whatever of the kit and pantry is unchecked, and cooking.
-  const steps =
-    cookNow !== null
-      ? [kit, pantry]
-          .filter((step) => !step.done)
-          .concat({ done: false, to: `/cook/${cookNow.id}/0`, text: `Cook ${inSentence(cookNow.title)}, then log how it went` })
-      : [
-          kit,
-          pantry,
-          { done: shop.plan.length > 0, to: '/shop', text: 'Add a recipe or two to this week' },
-          { done: shop.shopped.size > 0, to: '/shop', text: 'Shop for them, and tap “Done shopping”' },
-          { done: false, to: null, text: 'Cook, then log how it went' },
-        ]
-  // Everything but the cooking is done: the card under this says "Start cooking", and a list of one would only push it down.
-  const setUp = cookNow !== null && steps.length === 1
+function FirstSteps({ shop, dish, today }: { shop: Shop; dish: Recipe; today: string }) {
+  const tools = missingKit([dish], shop.kit).length === 0
+  const food = readyTonight(dish, shop, today)
+  const name = inSentence(dish.title)
+  const steps = [
+    {
+      // Its tools are checked off, and its food is in or on a list.
+      done: tools && (food || shop.plan.includes(dish.id)),
+      to: `/ready/${dish.id}`,
+      text: `See what ${name} needs, and check off what you have`,
+    },
+    { done: tools && food, to: '/shop', text: 'Shop for what is missing' },
+    { done: false, to: tools && food ? `/cook/${dish.id}/0` : null, text: 'Cook it, then log how it went' },
+  ]
+  // Everything but the cooking is done: the card under this says "Start cooking", and a list would only push it down.
+  const setUp = tools && food
   return (
     <section className="section">
       <h2 className="section-title">Where to start</h2>
@@ -488,6 +491,9 @@ function FirstSteps({ shop, cookNow }: { shop: Shop; cookNow: Recipe | null }) {
           ))}
         </ol>
       )}
+      <p className="row-note">
+        New to this stove? <Link to="/stove">Know your stove</Link> takes ten minutes, water, and no food.
+      </p>
       {!installed() && (
         <p className="row-note">
           On a phone, add this page to your home screen, so it opens full screen like an app: in Safari, tap Share,

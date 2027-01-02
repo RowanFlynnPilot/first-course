@@ -81,6 +81,11 @@ export interface Trouble {
   readonly fix: string
   /** The step (1-based) whose screen shows the fix next time: the step where it is decided. */
   readonly step: number
+  /**
+   * What to do when it is happening, tonight: cook mode offers it under "Something wrong?" from `step` on.
+   * Written for the First course so far, like "Make it yours".
+   */
+  readonly now?: string
 }
 
 export interface Recipe {

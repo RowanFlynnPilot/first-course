@@ -61,12 +61,21 @@ test.describe('moving between screens', () => {
     await expect(page.getByLabel('Cooked on')).toHaveAttribute('min', '1900-01-01')
   })
 
-  test('a new cook sees where to start, ticked off as it is done', async ({ page, kitchen }) => {
-    await kitchen.open('./', { kit: ['chefs-knife'] })
-    const steps = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Where to start' }) }).getByRole('listitem')
-    await expect(steps).toHaveCount(5)
-    await expect(steps.first()).toContainText('Done')
-    await expect(steps.nth(1)).not.toContainText('Done')
+  test('a new cook sees where to start: the first dish, checked off as it is done', async ({ page, kitchen }) => {
+    const eggs = recipeById('soft-scrambled-eggs')
+    // Its tools are checked off and it is on this week's plan: the first step is done, the shop is not.
+    await kitchen.open('./', { kit: eggs.content.equipment, plan: [eggs.id] })
+    const start = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Where to start' }) })
+    const steps = start.getByRole('listitem')
+    await expect(steps).toHaveText([
+      'See what soft scrambled eggs on toast needs, and check off what you haveDone',
+      'Shop for what is missing',
+      'Cook it, then log how it went',
+    ])
+    await expect(steps.first().getByRole('link')).toHaveAttribute('href', '#/ready/soft-scrambled-eggs')
+    // Nothing to cook with yet, so the last step is not a way into cook mode.
+    await expect(steps.last().getByRole('link')).toHaveCount(0)
+    await expect(start.getByRole('link', { name: 'Know your stove' })).toHaveAttribute('href', '#/stove')
   })
 
   test('a course with every recipe mastered folds away', async ({ page, kitchen }) => {
@@ -152,6 +161,8 @@ test.describe('moving between screens', () => {
       '#/kit',
       '#/pantry',
       '#/spices',
+      '#/ready/sheet-pan-sausage',
+      '#/stove',
     ]
     for (const route of routes) {
       await page.goto(route)
@@ -185,7 +196,7 @@ test.describe('moving between screens', () => {
         })
       })
       await kitchen.open('#/recipe/sheet-pan-sausage', { ...SALAD_DONE, plan: ['sheet-pan-sausage'] })
-      const routes = ['#/recipe/sheet-pan-sausage', '#/cook/sheet-pan-sausage/3', '#/shop', '#/chef', '#/kit', '#/pantry', './']
+      const routes = ['#/recipe/sheet-pan-sausage', '#/cook/sheet-pan-sausage/3', '#/shop', '#/chef', '#/kit', '#/pantry', '#/ready/sheet-pan-sausage', '#/stove', './']
       for (const route of routes) {
         await page.goto(route)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
